@@ -1,0 +1,38 @@
+import logging
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
+from app.api.chat import create_chat_router
+from app.config import get_settings
+from app.services.chat_service import ChatService
+from app.sites import load_sites
+
+logging.basicConfig(level=logging.INFO)
+settings = get_settings()
+ROOT = Path(__file__).resolve().parent.parent
+config_path = settings.sites_config if settings.sites_config.is_absolute() else ROOT / settings.sites_config
+documents_root = settings.documents_dir if settings.documents_dir.is_absolute() else ROOT / settings.documents_dir
+SITES = load_sites(config_path.resolve(), documents_root.resolve())
+app = FastAPI(title="Chatbot IA multisitio", version="0.1.0")
+app.state.chat_service = ChatService(settings)
+router, limiter = create_chat_router(settings, SITES)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+cors_origins = sorted(set(settings.cors_origins).union(*(site.allowed_origins for site in SITES.values())))
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Chatbot-Proxy-Secret"],
+)
+app.include_router(router)
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}

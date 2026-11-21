@@ -1,0 +1,31 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
+    deepseek_api_key: str = ""
+    deepseek_model: str = "deepseek-flash"
+    local_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    tavily_api_key: str = ""
+    sites_config: Path = Path("sites.json")
+    documents_dir: Path = Path("documents")
+    vector_dir: Path = Path("var/chroma")
+    allowed_origins: str = "http://localhost:5173"
+    rate_limit_per_minute: int = 20
+    max_message_chars: int = 4000
+    proxy_secret: str = ""
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

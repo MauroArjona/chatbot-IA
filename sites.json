@@ -1,0 +1,16 @@
+{
+  "sites": [
+    {
+      "id": "vue-node",
+      "name": "Sitio Vue/Node (completar)",
+      "allowed_origins": ["http://localhost:5173"],
+      "documents_dir": "vue-node"
+    },
+    {
+      "id": "python-site",
+      "name": "Sitio Python (completar)",
+      "allowed_origins": ["http://localhost:8001"],
+      "documents_dir": "python-site"
+    }
+  ]
+}

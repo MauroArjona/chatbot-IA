@@ -1,0 +1,15 @@
+from typing import Literal, TypedDict
+
+from langchain_core.documents import Document
+
+from app.sites import Site
+
+
+class AgentState(TypedDict, total=False):
+    question: str
+    site: Site
+    route: Literal["knowledge", "web", "general"]
+    documents: list[Document]
+    web_results: list[dict]
+    answer: str
+    sources: list[dict]

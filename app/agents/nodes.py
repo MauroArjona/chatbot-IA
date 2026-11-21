@@ -1,0 +1,96 @@
+from pathlib import Path
+
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from app.services.model_provider import use_fallback
+
+from app.agents.prompts import (
+    ANSWER_GENERAL,
+    ANSWER_KNOWLEDGE,
+    ANSWER_WEB,
+    CLASSIFIER_SYSTEM,
+    RouteDecision,
+)
+from app.agents.state import AgentState
+from app.config import Settings
+from app.tools.knowledge_search import search_site_knowledge
+from app.tools.web_search import search_web
+
+
+def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
+    classifier = primary.with_structured_output(RouteDecision, method="function_calling")
+    if fallback is not None:
+        classifier = classifier.with_fallbacks([
+            fallback.with_structured_output(RouteDecision, method="function_calling")
+        ])
+
+    def classify(state: AgentState) -> AgentState:
+        decision = classifier.invoke([
+            SystemMessage(content=CLASSIFIER_SYSTEM),
+            HumanMessage(content=state["question"]),
+        ])
+        return {"route": decision.route}
+
+    return classify
+
+
+def make_knowledge_search(settings: Settings, embeddings):
+    def retrieve(state: AgentState) -> AgentState:
+        documents = search_site_knowledge(
+            state["site"], embeddings, settings.vector_dir, state["question"]
+        )
+        return {"documents": documents}
+
+    return retrieve
+
+
+def make_web_search(settings: Settings):
+    def search(state: AgentState) -> AgentState:
+        return {"web_results": search_web(state["question"], settings)}
+
+    return search
+
+
+def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
+    def answer(state: AgentState) -> AgentState:
+        route = state["route"]
+        documents = state.get("documents", [])
+        results = state.get("web_results", [])
+        if route == "knowledge" and not documents:
+            return {
+                "answer": "No encontré esa información en la documentación disponible de este sitio. Te recomiendo consultar su canal de soporte.",
+                "sources": [],
+            }
+        if route == "web" and not results:
+            return {"answer": "No pude obtener resultados web actualizados en este momento. Probá de nuevo más tarde.", "sources": []}
+
+        if route == "knowledge":
+            context = "\n\n".join(document.page_content for document in documents)
+            system = f"{ANSWER_KNOWLEDGE}\n\nDocumentación:\n{context}"
+            sources = [{
+                "title": Path(document.metadata.get("source", "Documentación del sitio")).name,
+                "url": None,
+                "type": "site_documentation",
+            } for document in documents]
+        elif route == "web":
+            context = "\n\n".join(
+                f"{item.get('title', '')}: {item.get('content', '')} {item.get('url', '')}"
+                for item in results
+            )
+            system = f"{ANSWER_WEB}\n\nResultados web:\n{context}"
+            sources = [{
+                "title": item.get("title", "Fuente web"),
+                "url": item.get("url"),
+                "type": "web",
+            } for item in results if item.get("url")]
+        else:
+            system = ANSWER_GENERAL
+            sources = []
+
+        response = use_fallback(primary, fallback).invoke([
+            SystemMessage(content=system), HumanMessage(content=state["question"])
+        ])
+        return {"answer": str(response.content), "sources": sources}
+
+    return answer
