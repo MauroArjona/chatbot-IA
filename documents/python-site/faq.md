@@ -1,6 +1,9 @@
 # Preguntas frecuentes de Sur en Precios
 
-Fuente: contenido de `https://surenprecios.unp.edu.ar/ayuda`, compartido por el usuario. Respuestas resumidas de esa guía; pendientes de contraste con el código y el comportamiento actual del sitio.
+Fuentes: textos de `https://surenprecios.unp.edu.ar/` y `https://surenprecios.unp.edu.ar/ayuda`, compartidos por el usuario. Respuestas basadas únicamente en esos textos; no contrastadas con el código o el comportamiento actual del sitio.
+
+## ¿Qué es Sur en Precios?
+La página principal lo presenta como una plataforma pública de monitoreo, análisis y comparación de precios de supermercados para la Patagonia, vinculada a la UNPSJB, la Facultad de Ciencias Económicas y el Observatorio de Economía.
 
 ## ¿Usar Sur en Precios tiene costo?
 No. La ayuda la presenta como una iniciativa pública, libre y gratuita.
@@ -10,6 +13,15 @@ No para buscar productos, consultar estadísticas o comparar precios. La guía i
 
 ## ¿Cómo busco un producto?
 Podés usar la búsqueda flexible, la exacta o ingresar el código EAN de 13 dígitos. También podés explorar los rubros desde Categorías.
+
+## ¿Qué se puede buscar?
+El texto de la página principal indica que se puede buscar por producto, marca o código EAN. También muestra búsquedas sugeridas de leche, arroz, fideos, aceite, harina, yerba, azúcar y detergente.
+
+## ¿Qué herramientas ofrece Sur en Precios?
+La página principal describe un catálogo y comparador, precios de referencia, canastas y un optimizador de compras. También incluye enlaces a Categorías, Guía de Ayuda y otras herramientas.
+
+## ¿Qué categorías aparecen en el catálogo?
+El texto enumera Almacén, Bebidas, Bebé y Maternidad, Carnes y Pescados, Congelados, Electro/Bazar/Hogar, Frutas y Verduras, Limpieza, Lácteos y Frescos, Mascotas, Panadería y Confitería, y Perfumería y Cuidado Personal.
 
 ## ¿Qué significa el precio de referencia?
 Según la ayuda, es la media geométrica de los precios vigentes y busca ofrecer un valor representativo reduciendo el efecto de extremos o promociones atípicas.
@@ -25,6 +37,9 @@ La página de ayuda atribuye los datos a SEPA / Precios Claros e indica una publ
 
 ## ¿Qué comercios están incluidos?
 La ayuda indica que se consideran cadenas obligadas a reportar sus precios diarios al sistema SEPA. No ofrece en el texto compartido un listado nominal de cadenas.
+
+## ¿Qué son las otras herramientas?
+La página principal enlaza el Buscador de Productos, Monitor San Jorge (OEFCE) y Buscador de Materiales (Beta). Son plataformas complementarias del equipo, no funciones del optimizador de Sur en Precios.
 
 ## ¿Cómo contacto al equipo?
 La ayuda indica observatorioFCE@gmail.com, Instagram @observatoriofce.unpsjb y teléfono (0297) 537-2525. Señala atención académica de lunes a viernes de 9:00 a 18:00.

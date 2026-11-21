@@ -4,11 +4,30 @@ Sitio: [Sur en Precios](https://surenprecios.unp.edu.ar/)
 
 Ayuda: [Centro de Ayuda y Guía de Uso](https://surenprecios.unp.edu.ar/ayuda)
 
-Fuente del contenido funcional: texto de la página de ayuda compartido por el usuario el 21/11/2026. Este documento refleja esa guía; las páginas no pudieron inspeccionarse desde este entorno y todavía no se contrastó cada afirmación con el código ni con el comportamiento en producción.
+Fuentes: textos copiados por el usuario de la página principal y de la página de ayuda el 21/11/2026. Este documento refleja únicamente esos textos; no se tuvo acceso al código ni se verificó cada afirmación contra el comportamiento en producción.
 
 ## Páginas y navegación identificadas
 
 La página principal compartida es `https://surenprecios.unp.edu.ar/`. El texto de la ayuda enumera estas secciones de navegación: Inicio, Buscar Productos, Categorías, Mis Canastas, Optimizar Precios, Otras Herramientas, Ayuda e Institucional. La ayuda también ofrece un enlace para volver al inicio. Esta lista proviene del contenido copiado por el usuario; no confirma el aspecto, la ubicación ni el comportamiento actual de cada pantalla.
+
+## Contenido de la página principal
+
+El texto copiado presenta Sur en Precios como una plataforma pública de monitoreo, análisis estadístico y optimización de precios de supermercados para la Patagonia. Indica que el buscador permite consultar por producto, marca o código EAN, y muestra opciones de búsqueda flexible y exacta. También propone búsquedas rápidas de leche, arroz, fideos, aceite, harina, yerba, azúcar y detergente.
+
+La página destaca accesos a Categorías, Mis Canastas, Optimizar Precios, Otras Herramientas y la Guía de Ayuda. Presenta estas herramientas:
+
+- **Comparador y catálogo:** búsqueda con tolerancia a errores y abreviaturas, consulta de precios por comercio y precios por unidad de medida.
+- **Precios de referencia:** media geométrica diaria de SEPA y porcentaje de dispersión entre supermercados.
+- **Canastas:** listas de compra asociadas mediante EAN, descritas como persistentes entre días y compartibles públicamente.
+- **Optimizador:** comparación de una canasta entre comercios, mostrando la opción más económica para comprar todo en uno y el posible ahorro al dividir la compra.
+
+La clasificación del catálogo se presenta por departamentos, familias y categorías. El texto enumera: Almacén, Bebidas, Bebé y Maternidad, Carnes y Pescados, Congelados, Electro/Bazar/Hogar, Frutas y Verduras, Limpieza, Lácteos y Frescos, Mascotas, Panadería y Confitería, y Perfumería y Cuidado Personal.
+
+La página atribuye los datos a conjuntos abiertos de SEPA / Precios Claros provistos por la Secretaría de Comercio de la Nación y dice que se filtran sucursales habilitadas en la región patagónica. Describe el uso de la media geométrica para que una oferta aislada o un precio anómalo no alteren el valor de referencia.
+
+En el apartado institucional, el texto vincula el proyecto con la UNPSJB, la Facultad de Ciencias Económicas y el Observatorio de Economía de los Recursos Naturales de la Patagonia. También describe espacios de articulación con la Facultad de Ingeniería, el Grupo de Investigación en Procesamiento de la Información y Sensores, y la Facultad de Humanidades y Ciencias Sociales. Deben describirse como espacios reservados para colaboración, no como herramientas disponibles para el visitante.
+
+La página enumera además otras plataformas del equipo: Buscador de Productos, Monitor San Jorge (OEFCE) y Buscador de Materiales (Beta). No se deben confundir con funciones internas de Sur en Precios.
 
 ## Qué es la plataforma
 
