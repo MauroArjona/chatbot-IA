@@ -1,6 +1,14 @@
 # Guía de uso de Sur en Precios
 
-Fuente: contenido de la página de ayuda `https://surenprecios.unp.edu.ar/ayuda`, compartido por el usuario el 21/11/2026. Este documento refleja esa guía; todavía no se contrastó cada afirmación con el código ni con el comportamiento en producción.
+Sitio: [Sur en Precios](https://surenprecios.unp.edu.ar/)
+
+Ayuda: [Centro de Ayuda y Guía de Uso](https://surenprecios.unp.edu.ar/ayuda)
+
+Fuente del contenido funcional: texto de la página de ayuda compartido por el usuario el 21/11/2026. Este documento refleja esa guía; las páginas no pudieron inspeccionarse desde este entorno y todavía no se contrastó cada afirmación con el código ni con el comportamiento en producción.
+
+## Páginas y navegación identificadas
+
+La página principal compartida es `https://surenprecios.unp.edu.ar/`. El texto de la ayuda enumera estas secciones de navegación: Inicio, Buscar Productos, Categorías, Mis Canastas, Optimizar Precios, Otras Herramientas, Ayuda e Institucional. La ayuda también ofrece un enlace para volver al inicio. Esta lista proviene del contenido copiado por el usuario; no confirma el aspecto, la ubicación ni el comportamiento actual de cada pantalla.
 
 ## Qué es la plataforma
 
