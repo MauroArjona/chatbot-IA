@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173"
     rate_limit_per_minute: int = 20
     max_message_chars: int = 4000
+    conversation_ttl_seconds: int = 3600
+    conversation_max_messages: int = 10
+    conversation_max_sessions: int = 1000
     client_api_keys: dict[str, str] = Field(
         default_factory=dict,
         validation_alias="CHATBOT_CLIENT_KEYS_JSON",

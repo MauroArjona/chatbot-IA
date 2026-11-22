@@ -7,6 +7,7 @@ from app.sites import Site
 
 class AgentState(TypedDict, total=False):
     question: str
+    history: list[dict[str, str]]
     site: Site
     route: Literal["knowledge", "web", "general"]
     documents: list[Document]

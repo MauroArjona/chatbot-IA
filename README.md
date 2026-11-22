@@ -44,7 +44,13 @@ En la primera consulta sobre un sitio, el servicio prepara su índice bajo `var/
 
 ## Solicitud, privacidad y controles
 
-`POST /api/v1/chat` requiere `Authorization: Bearer <clave>` y recibe `message` con un `session_id` UUID opcional. La clave identifica el sistema y fija el `site_id` autorizado; el cliente no puede escoger otro sitio en el cuerpo. Configura `CHATBOT_CLIENT_KEYS_JSON` como un objeto JSON que asocie cada `site_id` con una clave distinta. Sin claves configuradas el endpoint de chat queda cerrado. Los visitantes no inician sesión: su navegador llama al backend del sitio, y ese backend llama a esta API con la clave privada. No incluyas la clave en el frontend. Se validan tamaño, origen, sitio y frecuencia por sistema autorizado. El servicio no conserva historial; `session_id` solo identifica la conversación en la respuesta.
+`POST /api/v1/chat` requiere `Authorization: Bearer <clave>` y recibe `message` con un `session_id` UUID opcional. La clave identifica el sistema y fija el `site_id` autorizado; el cliente no puede escoger otro sitio en el cuerpo. Configura `CHATBOT_CLIENT_KEYS_JSON` como un objeto JSON que asocie cada `site_id` con una clave distinta. Sin claves configuradas el endpoint de chat queda cerrado. Los visitantes no inician sesión: su navegador llama al backend del sitio, y ese backend llama a esta API con la clave privada. No incluyas la clave en el frontend. Se validan tamaño, origen, sitio y frecuencia por sistema autorizado.
+
+### Memoria temporal de conversación
+
+El chat mantiene memoria anónima de corto plazo en la RAM del proceso. Cada `session_id` conserva hasta 10 mensajes (cinco intercambios), aislados por sitio, y vence tras una hora de inactividad. El primer `POST` puede omitir `session_id`; la respuesta devuelve el UUID para enviarlo en los siguientes mensajes. Para iniciar otra conversación, omite el ID o genera uno nuevo. El backend de la web puede borrar la memoria con `DELETE /api/chat?session_id=<UUID>`, que llama de forma autenticada a `DELETE /api/v1/chat/{session_id}`.
+
+La memoria no es permanente ni se comparte entre procesos: se pierde al reiniciar o desplegar, y puede no estar disponible si el hosting ejecuta varias instancias. El identificador no autentica al visitante y no debe usarse para datos privados. El contenido enviado al agente también se transmite al proveedor LLM elegido para responder. Ajusta `CONVERSATION_TTL_SECONDS`, `CONVERSATION_MAX_MESSAGES` y `CONVERSATION_MAX_SESSIONS` según el entorno.
 
 ## Integrar
 

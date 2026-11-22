@@ -1,4 +1,5 @@
 import asyncio
+from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
 
@@ -77,7 +78,7 @@ def test_api_key_selects_its_site(monkeypatch):
         return {
             "answer": "respuesta de prueba",
             "sources": [],
-            "session_id": session_id,
+            "session_id": session_id or uuid4(),
             "site_id": site.id,
         }
 
@@ -85,3 +86,23 @@ def test_api_key_selects_its_site(monkeypatch):
     response = request("POST", "/api/v1/chat", headers=SUR_HEADERS, json={"message": "hola"})
     assert response.status_code == 200
     assert response.json()["site_id"] == "sur-en-precios"
+
+
+def test_clear_session_requires_authentication():
+    response = request("DELETE", f"/api/v1/chat/{uuid4()}")
+    assert response.status_code == 401
+
+
+def test_clear_session_is_site_scoped(monkeypatch):
+    cleared = []
+
+    def fake_clear(site, session_id):
+        cleared.append((site.id, session_id))
+
+    monkeypatch.setattr(app.state.chat_service, "clear_session", fake_clear)
+    session_id = uuid4()
+    response = request(
+        "DELETE", f"/api/v1/chat/{session_id}", headers=SUR_HEADERS
+    )
+    assert response.status_code == 204
+    assert cleared == [("sur-en-precios", session_id)]
