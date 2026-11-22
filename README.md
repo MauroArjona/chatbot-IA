@@ -44,12 +44,12 @@ En la primera consulta sobre un sitio, el servicio prepara su índice bajo `var/
 
 ## Solicitud, privacidad y controles
 
-`POST /api/v1/chat` recibe `site_id`, `message` y un `session_id` UUID opcional. El visitante no inicia sesión. Si `CHATBOT_PROXY_SECRET` está configurado, el backend de la web debe enviarlo en `X-Chatbot-Proxy-Secret`; esa clave nunca se incluye en el frontend. Se validan tamaño, origen, sitio y límite de frecuencia por IP. El servicio no conserva historial: `session_id` solo identifica la conversación en la respuesta.
+`POST /api/v1/chat` requiere `Authorization: Bearer <clave>` y recibe `message` con un `session_id` UUID opcional. La clave identifica el sistema y fija el `site_id` autorizado; el cliente no puede escoger otro sitio en el cuerpo. Configura `CHATBOT_CLIENT_KEYS_JSON` como un objeto JSON que asocie cada `site_id` con una clave distinta. Sin claves configuradas el endpoint de chat queda cerrado. Los visitantes no inician sesión: su navegador llama al backend del sitio, y ese backend llama a esta API con la clave privada. No incluyas la clave en el frontend. Se validan tamaño, origen, sitio y frecuencia por sistema autorizado. El servicio no conserva historial; `session_id` solo identifica la conversación en la respuesta.
 
 ## Integrar
 
-- Vue/Node/Vercel: adapta `examples/node-vercel/api/chat.js` como proxy desde la función Node y configura `CHATBOT_SERVICE_URL` y `CHATBOT_PROXY_SECRET` en el backend.
-- Sur en Precios/Python: adapta `examples/python-client/client.py` dentro del backend Python y configura las mismas variables de entorno.
+- Vue/Node/Vercel: adapta `examples/node-vercel/api/chat.js` como proxy desde la función Node y configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY` en el backend. La clave debe estar mapeada a `vue-node` en el servicio.
+- Sur en Precios/Python: adapta `examples/python-client/fastapi_router.py` en el backend FastAPI (o el patrón de `client.py` en el framework que use la web). Configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY` en el servidor de Sur; esa clave debe estar mapeada a `sur-en-precios`.
 
 Estos ejemplos son patrones y aún no están conectados al código del sitio.
 
@@ -59,4 +59,4 @@ Estos ejemplos son patrones y aún no están conectados al código del sitio.
 python -m pytest
 ```
 
-Las pruebas no llaman a servicios externos. Para producción despliega el servicio ASGI, configura claves y `CHATBOT_PROXY_SECRET` en el proveedor, habilita HTTPS, declara los orígenes públicos reales, limita gasto/cuotas y monta almacenamiento persistente para `var/`.
+Las pruebas no llaman a servicios externos. Genera una clave diferente por sistema con `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Guarda las claves solo en los gestores de secretos de cada servidor. En el servicio configura, por ejemplo, `CHATBOT_CLIENT_KEYS_JSON={"sur-en-precios":"<clave-sur>","vue-node":"<clave-vue>"}`; en cada backend del sitio, `CHATBOT_API_KEY` debe coincidir con su valor. En producción habilita HTTPS, declara los orígenes públicos reales, limita gasto/cuotas de Gemini, DeepSeek y Tavily, y monta almacenamiento persistente para `var/`. El almacén Chroma local está pensado para una sola réplica; para escalar a varias usa un almacén vectorial externo compartido.

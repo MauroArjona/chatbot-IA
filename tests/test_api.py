@@ -1,35 +1,87 @@
-from fastapi.testclient import TestClient
+import asyncio
 
-from app.main import app
+from httpx import ASGITransport, AsyncClient
 
-client = TestClient(app)
+from app.main import app, settings
+
+settings.client_api_keys.update({
+    "sur-en-precios": "test-sur-en-precios-key",
+    "vue-node": "test-vue-node-key",
+})
+
+SUR_HEADERS = {"Authorization": "Bearer test-sur-en-precios-key"}
+
+
+def request(method: str, path: str, **kwargs):
+    async def send():
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.request(method, path, **kwargs)
+
+    return asyncio.run(send())
 
 
 def test_health_is_public():
-    response = client.get("/health")
+    response = request("GET", "/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_unknown_site_is_rejected():
-    response = client.post("/api/v1/chat", json={"site_id": "unknown", "message": "hello"})
-    assert response.status_code == 404
+def test_missing_api_key_is_rejected():
+    response = request("POST", "/api/v1/chat", json={"message": "hola"})
+    assert response.status_code == 401
+
+
+def test_invalid_api_key_is_rejected():
+    response = request(
+        "POST",
+        "/api/v1/chat",
+        headers={"Authorization": "Bearer invalid"},
+        json={"message": "hola"},
+    )
+    assert response.status_code == 401
 
 
 def test_empty_message_is_rejected():
-    response = client.post("/api/v1/chat", json={"site_id": "vue-node", "message": ""})
+    response = request("POST", "/api/v1/chat", headers=SUR_HEADERS, json={"message": ""})
     assert response.status_code == 422
 
 
 def test_oversized_message_is_rejected():
-    response = client.post("/api/v1/chat", json={"site_id": "vue-node", "message": "x" * 4001})
+    response = request("POST", "/api/v1/chat", headers=SUR_HEADERS, json={"message": "x" * 4001})
     assert response.status_code == 413
 
 
-def test_unconfigured_origin_is_rejected():
-    response = client.post(
+def test_client_cannot_choose_another_site():
+    response = request(
+        "POST",
         "/api/v1/chat",
-        headers={"Origin": "https://unknown.example"},
-        json={"site_id": "vue-node", "message": "hello"},
+        headers=SUR_HEADERS,
+        json={"site_id": "vue-node", "message": "hola"},
+    )
+    assert response.status_code == 422
+
+
+def test_unconfigured_origin_is_rejected():
+    response = request(
+        "POST",
+        "/api/v1/chat",
+        headers={**SUR_HEADERS, "Origin": "https://unknown.example"},
+        json={"message": "hola"},
     )
     assert response.status_code == 403
+
+
+def test_api_key_selects_its_site(monkeypatch):
+    def fake_ask(site, question, session_id=None):
+        return {
+            "answer": "respuesta de prueba",
+            "sources": [],
+            "session_id": session_id,
+            "site_id": site.id,
+        }
+
+    monkeypatch.setattr(app.state.chat_service, "ask", fake_ask)
+    response = request("POST", "/api/v1/chat", headers=SUR_HEADERS, json={"message": "hola"})
+    assert response.status_code == 200
+    assert response.json()["site_id"] == "sur-en-precios"

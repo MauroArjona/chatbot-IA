@@ -17,6 +17,14 @@ ROOT = Path(__file__).resolve().parent.parent
 config_path = settings.sites_config if settings.sites_config.is_absolute() else ROOT / settings.sites_config
 documents_root = settings.documents_dir if settings.documents_dir.is_absolute() else ROOT / settings.documents_dir
 SITES = load_sites(config_path.resolve(), documents_root.resolve())
+unknown_client_sites = set(settings.client_api_keys) - set(SITES)
+if unknown_client_sites:
+    raise ValueError("CHATBOT_CLIENT_KEYS_JSON references an unknown site")
+client_keys = [key for key in settings.client_api_keys.values() if key]
+if len(client_keys) != len(settings.client_api_keys):
+    raise ValueError("CHATBOT_CLIENT_KEYS_JSON must not contain empty keys")
+if len(client_keys) != len(set(client_keys)):
+    raise ValueError("Each site must have a distinct API key")
 app = FastAPI(title="Chatbot IA multisitio", version="0.1.0")
 app.state.chat_service = ChatService(settings)
 router, limiter = create_chat_router(settings, SITES)
@@ -28,7 +36,7 @@ app.add_middleware(
     allow_origins=cors_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "X-Chatbot-Proxy-Secret"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(router)
 
