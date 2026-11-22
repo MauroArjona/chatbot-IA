@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.services.model_provider import use_fallback
 
@@ -18,6 +18,17 @@ from app.tools.knowledge_search import search_site_knowledge
 from app.tools.web_search import search_web
 
 
+def _conversation_text(state: AgentState) -> str:
+    return "\n".join(
+        f"{item['role']}: {item['content']}" for item in state.get("history", [])[-10:]
+    )
+
+
+def _knowledge_question(state: AgentState) -> str:
+    history = _conversation_text(state)
+    return f"{history}\nuser: {state['question']}" if history else state["question"]
+
+
 def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
     classifier = primary.with_structured_output(RouteDecision, method="function_calling")
     if fallback is not None:
@@ -28,6 +39,10 @@ def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
     def classify(state: AgentState) -> AgentState:
         decision = classifier.invoke([
             SystemMessage(content=CLASSIFIER_SYSTEM),
+            *[
+                (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
+                for item in state.get("history", [])[-10:]
+            ],
             HumanMessage(content=state["question"]),
         ])
         return {"route": decision.route}
@@ -38,7 +53,7 @@ def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
 def make_knowledge_search(settings: Settings, embeddings):
     def retrieve(state: AgentState) -> AgentState:
         documents = search_site_knowledge(
-            state["site"], embeddings, settings.vector_dir, state["question"]
+            state["site"], embeddings, settings.vector_dir, _knowledge_question(state)
         )
         return {"documents": documents}
 
@@ -47,6 +62,7 @@ def make_knowledge_search(settings: Settings, embeddings):
 
 def make_web_search(settings: Settings):
     def search(state: AgentState) -> AgentState:
+        # Keep prior conversation out of the third-party web search query.
         return {"web_results": search_web(state["question"], settings)}
 
     return search
@@ -88,8 +104,12 @@ def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
             system = ANSWER_GENERAL
             sources = []
 
+        conversation = [
+            (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
+            for item in state.get("history", [])[-10:]
+        ]
         response = use_fallback(primary, fallback).invoke([
-            SystemMessage(content=system), HumanMessage(content=state["question"])
+            SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
         return {"answer": str(response.content), "sources": sources}
 

@@ -1,7 +1,7 @@
 import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -73,5 +73,26 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
             status = 503 if "GEMINI_API_KEY" in str(exc) else 502
             detail = "Chat service is not configured" if status == 503 else "The assistant could not answer right now"
             raise HTTPException(status_code=status, detail=detail) from exc
+
+    @router.delete("/api/v1/chat/{session_id}", status_code=204)
+    @limiter.limit(f"{settings.rate_limit_per_minute}/minute")
+    async def clear_chat(session_id: UUID, request: Request):
+        if not settings.client_api_keys:
+            raise HTTPException(status_code=503, detail="No chatbot clients are configured")
+        scheme, _, provided = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not provided:
+            raise HTTPException(status_code=401, detail="Unauthorized service request")
+        site_id = next((
+            configured_site_id
+            for configured_site_id, expected in settings.client_api_keys.items()
+            if expected and secrets.compare_digest(provided, expected)
+        ), None)
+        if site_id is None:
+            raise HTTPException(status_code=401, detail="Unauthorized service request")
+        site = sites.get(site_id)
+        if site is None:
+            raise HTTPException(status_code=503, detail="Authorized client is mapped to an unknown site")
+        request.app.state.chat_service.clear_session(site, session_id)
+        return Response(status_code=204)
 
     return router, limiter

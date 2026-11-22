@@ -36,7 +36,13 @@ El RAG solo lee archivos `.md` y `.txt` de la carpeta asignada a cada sitio en `
 
 `POST /api/v1/chat` requiere `Authorization: Bearer <clave>` y recibe `message` y un `session_id` UUID opcional. La clave determina el `site_id` autorizado; el cliente no puede escoger otro sitio en el cuerpo. Configura `CHATBOT_CLIENT_KEYS_JSON` como un objeto JSON que asocie cada `site_id` con una clave única. Sin claves configuradas, el endpoint de chat queda cerrado.
 
-Los visitantes pueden usar el chat sin iniciar sesión. El navegador llama a una ruta del backend de su web, y ese backend llama a esta API con su clave privada. Nunca incluyas la clave en el frontend. La API valida mensaje, origen, sitio y frecuencia por cliente. No conserva historial de conversaciones.
+Los visitantes pueden usar el chat sin iniciar sesión. El navegador llama a una ruta del backend de su web, y ese backend llama a esta API con su clave privada. Nunca incluyas la clave en el frontend. La API valida mensaje, origen, sitio y frecuencia por cliente.
+
+### Memoria temporal de conversación
+
+El chat mantiene memoria anónima de corto plazo en la RAM del proceso. Cada `session_id` conserva hasta 10 mensajes (cinco intercambios), aislados por sitio, y vence tras una hora de inactividad. El primer `POST` puede omitir `session_id`; la respuesta devuelve el UUID para enviarlo en los siguientes mensajes. Para iniciar otra conversación, omite el ID o genera uno nuevo. El backend de la web puede borrar la memoria con `DELETE /api/chat?session_id=<UUID>`, que llama de forma autenticada a `DELETE /api/v1/chat/{session_id}`.
+
+La memoria no es permanente ni se comparte entre procesos: se pierde al reiniciar o desplegar, y puede no estar disponible si el hosting ejecuta varias instancias. El identificador no autentica al visitante y no debe usarse para datos privados. El contenido enviado al agente también se transmite al proveedor LLM elegido para responder. Ajusta `CONVERSATION_TTL_SECONDS`, `CONVERSATION_MAX_MESSAGES` y `CONVERSATION_MAX_SESSIONS` según el entorno.
 
 ## Integrar
 
