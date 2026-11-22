@@ -1,9 +1,8 @@
-import ipaddress
 import secrets
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -13,21 +12,19 @@ from app.sites import Site
 
 def make_rate_limit_key(settings: Settings):
     def rate_limit_key(request: Request) -> str:
-        remote = get_remote_address(request)
-        provided = request.headers.get("x-chatbot-proxy-secret", "")
-        if settings.proxy_secret and secrets.compare_digest(provided, settings.proxy_secret):
-            forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
-            try:
-                return str(ipaddress.ip_address(forwarded))
-            except ValueError:
-                pass
-        return remote
+        scheme, _, provided = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() == "bearer" and provided:
+            for site_id, expected in settings.client_api_keys.items():
+                if expected and secrets.compare_digest(provided, expected):
+                    return f"site:{site_id}"
+        return get_remote_address(request)
 
     return rate_limit_key
 
 
 class ChatRequest(BaseModel):
-    site_id: str = Field(min_length=1, max_length=64)
+    model_config = ConfigDict(extra="forbid")
+
     message: str = Field(min_length=1, max_length=10000)
     session_id: UUID | None = None
 
@@ -48,12 +45,24 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
     async def chat(body: ChatRequest, request: Request):
         if len(body.message) > settings.max_message_chars:
             raise HTTPException(status_code=413, detail="Message is too long")
-        provided = request.headers.get("x-chatbot-proxy-secret", "")
-        if settings.proxy_secret and not secrets.compare_digest(provided, settings.proxy_secret):
+
+        if not settings.client_api_keys:
+            raise HTTPException(status_code=503, detail="No chatbot clients are configured")
+        scheme, _, provided = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not provided:
             raise HTTPException(status_code=401, detail="Unauthorized service request")
-        site = sites.get(body.site_id)
+
+        site_id = next((
+            configured_site_id
+            for configured_site_id, expected in settings.client_api_keys.items()
+            if expected and secrets.compare_digest(provided, expected)
+        ), None)
+        if site_id is None:
+            raise HTTPException(status_code=401, detail="Unauthorized service request")
+
+        site = sites.get(site_id)
         if site is None:
-            raise HTTPException(status_code=404, detail="Unknown site")
+            raise HTTPException(status_code=503, detail="Authorized client is mapped to an unknown site")
         origin = request.headers.get("origin")
         if origin and origin not in site.allowed_origins:
             raise HTTPException(status_code=403, detail="Origin is not allowed for this site")

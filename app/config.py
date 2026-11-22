@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,7 +20,11 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173"
     rate_limit_per_minute: int = 20
     max_message_chars: int = 4000
-    proxy_secret: str = ""
+    client_api_keys: dict[str, str] = Field(
+        default_factory=dict,
+        validation_alias="CHATBOT_CLIENT_KEYS_JSON",
+        repr=False,
+    )
 
     @property
     def cors_origins(self) -> list[str]:

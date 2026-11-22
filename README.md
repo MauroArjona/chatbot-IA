@@ -1,25 +1,17 @@
 # Chatbot IA multisitio
 
-Agente independiente Python/FastAPI con LangGraph, RAG y búsqueda web. Está separado de las dos webs: la de Vue/Node lo llama desde su backend Vercel y la de Python desde su propio backend. Ninguna integración presupone funciones del producto; el contenido específico queda pendiente de revisar los repositorios.
+Servicio independiente Python/FastAPI con LangGraph, Gemini con respaldo DeepSeek, RAG de documentación propia y búsqueda web. Cada sitio tiene un perfil y una carpeta documental independiente.
 
 ## Estructura
 
 ```text
-chatbot-ai/
-  app/
-    main.py
-    api/chat.py
-    agents/{graph,state,nodes,prompts}.py
-    tools/{web_search,knowledge_search}.py
-    rag/{document_loader,embeddings,vector_store}.py
-    services/chat_service.py
-  documents/
-    manual.md
-    faq.md
-    vue-node/
-    python-site/
-  requirements.txt
-  .env.example
+app/                 API, agente, herramientas y RAG
+documents/
+  vue-node/           Documentación de la web Vue/Node
+  python-site/        Documentación de la web Python
+examples/             Clientes de ejemplo para Node/Vercel y Python/FastAPI
+tests/                Pruebas automatizadas
+sites.json            Sitios, orígenes permitidos y carpetas RAG
 ```
 
 ## Preparar el entorno local
@@ -34,31 +26,35 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 uvicorn app.main:app --reload
 ```
 
-La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Abre `.env` y completa `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` y `TAVILY_API_KEY`. Gemini es el principal; DeepSeek se usa como respaldo cuando falla una llamada de Gemini. Las claves nunca van en Vue ni en variables `VITE_*`.
+La API queda en `http://127.0.0.1:8000`; `/docs` muestra el contrato y `/health` el estado. Configura `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` y `TAVILY_API_KEY` en `.env`. Gemini es el proveedor principal, DeepSeek es el respaldo y Tavily proporciona búsqueda web. El RAG usa embeddings multilingües locales y crea el índice en `var/chroma/`.
 
-El RAG usa embeddings multilingües locales para que siga encontrando documentación aunque Gemini alcance su cuota. La primera consulta documental descarga el modelo de embeddings (aprox. 220 MB); queda en caché bajo `var/embeddings/`.
+## Agregar documentación por sitio
 
-## Agregar conocimiento verificado
+El RAG solo lee archivos `.md` y `.txt` de la carpeta asignada a cada sitio en `sites.json`. Mantén el contenido separado: `documents/vue-node/` para el perfil Vue/Node y `documents/python-site/` para el perfil Python. Agrega allí información respaldada por la documentación o el funcionamiento verificado del sitio.
 
-`documents/manual.md` y `documents/faq.md` son plantillas, no descripciones de funcionalidades reales. El RAG de cada sitio solo lee `.md` y `.txt` dentro de su propia carpeta (`documents/vue-node/` o `documents/python-site/`). Agrega allí instrucciones verificadas después de revisar cada web. `sites.json` asigna los orígenes y documentos permitidos a cada `site_id`.
+## API y autenticación entre servicios
 
-En la primera consulta sobre un sitio, el servicio prepara su índice dentro de `var/chroma/`. Para reconstruirlos, elimina ese directorio de datos y reinicia. En producción monta un volumen persistente; el almacén local no está pensado para múltiples réplicas.
+`POST /api/v1/chat` requiere `Authorization: Bearer <clave>` y recibe `message` y un `session_id` UUID opcional. La clave determina el `site_id` autorizado; el cliente no puede escoger otro sitio en el cuerpo. Configura `CHATBOT_CLIENT_KEYS_JSON` como un objeto JSON que asocie cada `site_id` con una clave única. Sin claves configuradas, el endpoint de chat queda cerrado.
 
-## Solicitud y controles
-
-`POST /api/v1/chat` recibe `site_id`, `message` y un `session_id` UUID opcional. El visitante no inicia sesión. Si `CHATBOT_PROXY_SECRET` está configurado, el backend de la web debe enviarlo en `X-Chatbot-Proxy-Secret`; la clave nunca se incluye en el frontend. Se validan tamaño, origen, sitio y límite de frecuencia por IP. Los backends que reenvíen IP deben usar un encabezado saneado por su plataforma. El servicio no conserva historial: `session_id` solo identifica la conversación en la respuesta.
+Los visitantes pueden usar el chat sin iniciar sesión. El navegador llama a una ruta del backend de su web, y ese backend llama a esta API con su clave privada. Nunca incluyas la clave en el frontend. La API valida mensaje, origen, sitio y frecuencia por cliente. No conserva historial de conversaciones.
 
 ## Integrar
 
-- Vue/Node/Vercel: usa `examples/node-vercel/api/chat.js` como patrón de proxy desde tu función Node. Configura `CHATBOT_SERVICE_URL` y `CHATBOT_PROXY_SECRET` en variables de entorno del backend.
-- Web Python: adapta `examples/python-client/client.py` dentro de tu backend y configura las mismas variables de entorno.
+- Vue/Node/Vercel: adapta `examples/node-vercel/api/chat.js` como proxy del backend. Configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY` en el servidor; la clave debe estar asociada a `vue-node`.
+- Python/FastAPI: adapta `examples/python-client/fastapi_router.py` como ruta del backend de la web. Configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY`; la clave debe estar asociada a `python-site`. Para otro framework Python, adapta la llamada de `examples/python-client/client.py`.
 
-Los ejemplos no están conectados a tus repositorios ni conocen sus rutas; se ajustan cuando estén disponibles.
+Los ejemplos son patrones y no están conectados a los repositorios de las webs.
 
-## Pruebas y despliegue
+## Claves y despliegue
+
+Genera una clave distinta por sistema con `python -c "import secrets; print(secrets.token_urlsafe(32))"`. En el servicio configura `CHATBOT_CLIENT_KEYS_JSON={"vue-node":"<clave-vue>","python-site":"<clave-python>"}`. En el backend de cada web, `CHATBOT_API_KEY` debe coincidir con la clave asociada a su sitio. Guarda todos los secretos en las variables protegidas de cada servidor, nunca en GitHub.
+
+Despliega el servicio ASGI detrás de HTTPS, configura los dominios reales, límites de uso y gasto de los proveedores y almacenamiento persistente para `var/`. El almacén Chroma local está pensado para una sola réplica; para varias réplicas usa un almacén vectorial externo compartido.
+
+## Pruebas
 
 ```powershell
 python -m pytest
 ```
 
-Las pruebas no llaman a servicios externos; validan API, límites básicos, aislamiento de documentos y compilación del grafo. Para producción despliega esta carpeta como servicio ASGI Python independiente, define ambas claves de modelos, la clave de Tavily y un `CHATBOT_PROXY_SECRET` aleatorio en el proveedor, habilita HTTPS, configura los dominios reales en `sites.json`, limita gasto/cuotas del proveedor y monta almacenamiento persistente para `var/`.
+Las pruebas están preparadas para ejecutarse sin llamar a los proveedores externos.
