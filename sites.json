@@ -10,7 +10,16 @@
       "id": "sur-en-precios",
       "name": "Sur en Precios",
       "allowed_origins": ["https://surenprecios.unp.edu.ar", "http://localhost:8001"],
-      "documents_dir": "python-site"
+      "documents_dir": "python-site",
+      "contact": {
+        "email": "observatorioFCE@gmail.com",
+        "instagram": "@observatoriofce.unpsjb",
+        "phone": "(0297) 537-2525",
+        "hours": "Lunes a viernes de 9:00 a 18:00 (atención académica)",
+        "url": "https://surenprecios.unp.edu.ar/ayuda"
+      }
     }
   ]
 }
+
+

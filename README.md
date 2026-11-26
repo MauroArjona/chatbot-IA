@@ -1,6 +1,6 @@
 # Chatbot IA multisitio
 
-Servicio independiente en Python/FastAPI con LangGraph, Gemini con respaldo DeepSeek, búsqueda RAG de documentación propia y búsqueda web actualizada. La misma API admite más de una web y separa el conocimiento de cada sitio.
+Servicio independiente en Python/FastAPI con LangGraph, Gemini con respaldo Gemini Flash-Lite y Groq, búsqueda RAG de documentación propia y búsqueda web actualizada. La misma API admite más de una web y separa el conocimiento de cada sitio.
 
 ## Estructura
 
@@ -30,13 +30,21 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 uvicorn app.main:app --reload
 ```
 
-La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` y `TAVILY_API_KEY` en `.env`. Gemini es el principal y DeepSeek el respaldo. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
+La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden es Gemini principal, Gemini Flash-Lite con la misma clave y Groq si configuraste su clave. Se usa un solo intento por modelo para cambiar rápido ante errores del proveedor. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
+
+## Probar el grafo en LangGraph Studio
+
+La configuración local está en `langgraph.json`. Instala las herramientas de desarrollo con `python -m pip install -r requirements-dev.txt` y, desde la raíz de este proyecto con `.venv` activa, ejecuta `langgraph dev`. El servidor local informa la dirección de la API (`http://localhost:2024`) y un enlace de Studio para abrir en el navegador. Para abrir Studio inicia sesión en LangSmith y configura `LANGSMITH_API_KEY` en `.env`; el servicio y las llamadas al modelo corren localmente. Gemini es obligatoria; Groq es opcional y Flash-Lite se usa como primer respaldo.
+
+El grafo de Studio usa el perfil `sur-en-precios` si existe en `sites.json`; en caso contrario toma el primer sitio. Puedes fijar otro perfil con `LANGGRAPH_STUDIO_SITE_ID`. En el panel Graph, prueba una entrada como `{"question":"¿Cómo funciona el sitio?","history":[]}`. Para continuar una conversación en el mismo thread de Studio, introduce la siguiente entrada con `question`; el grafo conserva hasta cinco intercambios durante esa ejecución local. Esta memoria de Studio y sus checkpoints no reemplazan la memoria temporal del servicio FastAPI.
 
 El RAG usa embeddings multilingües locales. La primera consulta documental descarga el modelo de embeddings (aprox. 220 MB); queda en caché bajo `var/embeddings/`.
 
 ## Perfil de Sur en Precios
 
 `sites.json` registra el ID `sur-en-precios`, el origen `https://surenprecios.unp.edu.ar` y la carpeta `documents/python-site/`. La guía y FAQ allí reflejan el texto de ayuda compartido para `https://surenprecios.unp.edu.ar/ayuda`. Aún deben contrastarse con el código y el comportamiento del sitio; el repositorio de la web no está incluido aquí, así que la integración de la interfaz sigue pendiente.
+
+Cada sitio puede declarar sus canales verificados en el campo `contact` de `sites.json` (`email`, `instagram`, `phone`, `hours`, `address` y `url`). El agente los ofrece cuando la documentación no alcanza para contestar; si el sitio no tiene ese bloque, no inventa datos de contacto.
 
 Los documentos RAG deben respaldar las respuestas sobre el uso del sitio. Para precios actuales, el agente debe usar la búsqueda actualizada y sus fuentes; el texto estático de ayuda no es una base de cotizaciones en tiempo real. El perfil Vue/Node permanece como plantilla hasta recibir su documentación.
 
@@ -65,4 +73,4 @@ Estos ejemplos son patrones y aún no están conectados al código del sitio.
 python -m pytest
 ```
 
-Las pruebas no llaman a servicios externos. Genera una clave diferente por sistema con `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Guarda las claves solo en los gestores de secretos de cada servidor. En el servicio configura, por ejemplo, `CHATBOT_CLIENT_KEYS_JSON={"sur-en-precios":"<clave-sur>","vue-node":"<clave-vue>"}`; en cada backend del sitio, `CHATBOT_API_KEY` debe coincidir con su valor. En producción habilita HTTPS, declara los orígenes públicos reales, limita gasto/cuotas de Gemini, DeepSeek y Tavily, y monta almacenamiento persistente para `var/`. El almacén Chroma local está pensado para una sola réplica; para escalar a varias usa un almacén vectorial externo compartido.
+Las pruebas no llaman a servicios externos. Genera una clave diferente por sistema con `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Guarda las claves solo en los gestores de secretos de cada servidor. En el servicio configura, por ejemplo, `CHATBOT_CLIENT_KEYS_JSON={"sur-en-precios":"<clave-sur>","vue-node":"<clave-vue>"}`; en cada backend del sitio, `CHATBOT_API_KEY` debe coincidir con su valor. En producción habilita HTTPS, declara los orígenes públicos reales, limita gasto/cuotas de Gemini, Groq y Tavily, y monta almacenamiento persistente para `var/`. El almacén Chroma local está pensado para una sola réplica; para escalar a varias usa un almacén vectorial externo compartido.

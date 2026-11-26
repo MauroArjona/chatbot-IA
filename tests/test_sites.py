@@ -13,6 +13,7 @@ def test_site_document_roots_are_separate():
     assert all(site.documents_dir.is_relative_to((root / "documents").resolve()) for site in sites.values())
     assert sites["sur-en-precios"].name == "Sur en Precios"
     assert "https://surenprecios.unp.edu.ar" in sites["sur-en-precios"].allowed_origins
+    assert sites["sur-en-precios"].contact["email"] == "observatorioFCE@gmail.com"
 
 
 def test_documents_cannot_escape_their_root(tmp_path):

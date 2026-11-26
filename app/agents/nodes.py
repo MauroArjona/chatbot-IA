@@ -14,6 +14,7 @@ from app.agents.prompts import (
 )
 from app.agents.state import AgentState
 from app.config import Settings
+from app.sites import Site
 from app.tools.knowledge_search import search_site_knowledge
 from app.tools.web_search import search_web
 
@@ -29,16 +30,63 @@ def _knowledge_question(state: AgentState) -> str:
     return f"{history}\nuser: {state['question']}" if history else state["question"]
 
 
-def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
+def _response_text(content: str | list) -> str:
+    """Keep provider metadata (signatures, block indexes, etc.) out of chat output."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text_blocks = [
+            block["text"]
+            for block in content
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and isinstance(block.get("text"), str)
+        ]
+        if text_blocks:
+            return "\n".join(text_blocks)
+    return "No pude generar una respuesta en texto en este momento. Probá de nuevo."
+
+
+def _contact_details(site: Site) -> tuple[str, list[dict]]:
+    contact = site.contact
+    labels = (
+        ("email", "Correo"),
+        ("instagram", "Instagram"),
+        ("phone", "Teléfono"),
+        ("hours", "Horario"),
+        ("address", "Dirección"),
+    )
+    lines = [f"- {label}: {contact[key]}" for key, label in labels if contact.get(key)]
+    url = contact.get("url")
+    if url:
+        lines.append(f"- Más información: {url}")
+    sources = ([{
+        "title": f"Contacto de {site.name}",
+        "url": url,
+        "type": "site_contact",
+    }] if lines else [])
+    return "\n".join(lines), sources
+
+
+def make_classifier(
+    primary: BaseChatModel,
+    fallbacks: list[BaseChatModel],
+    fixed_site: Site | None = None,
+):
     classifier = primary.with_structured_output(RouteDecision, method="function_calling")
-    if fallback is not None:
+    if fallbacks:
         classifier = classifier.with_fallbacks([
-            fallback.with_structured_output(RouteDecision, method="function_calling")
+            model.with_structured_output(RouteDecision, method="function_calling")
+            for model in fallbacks
         ])
 
     def classify(state: AgentState) -> AgentState:
+        site = fixed_site or state.get("site")
+        classifier_instructions = CLASSIFIER_SYSTEM.format(
+            site_name=site.name if site else "sitio actual"
+        )
         decision = classifier.invoke([
-            SystemMessage(content=CLASSIFIER_SYSTEM),
+            SystemMessage(content=classifier_instructions),
             *[
                 (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
                 for item in state.get("history", [])[-10:]
@@ -50,10 +98,10 @@ def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
     return classify
 
 
-def make_knowledge_search(settings: Settings, embeddings):
+def make_knowledge_search(settings: Settings, embeddings, fixed_site: Site | None = None):
     def retrieve(state: AgentState) -> AgentState:
         documents = search_site_knowledge(
-            state["site"], embeddings, settings.vector_dir, _knowledge_question(state)
+            fixed_site or state["site"], embeddings, settings.vector_dir, _knowledge_question(state)
         )
         return {"documents": documents}
 
@@ -68,27 +116,43 @@ def make_web_search(settings: Settings):
     return search
 
 
-def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
+def make_answer_node(
+    primary: BaseChatModel,
+    fallbacks: list[BaseChatModel],
+    fixed_site: Site | None = None,
+):
     def answer(state: AgentState) -> AgentState:
         route = state["route"]
+        site = fixed_site or state.get("site")
         documents = state.get("documents", [])
         results = state.get("web_results", [])
         if route == "knowledge" and not documents:
+            contact_text, contact_sources = _contact_details(site) if site else ("", [])
+            answer = "No encontré esa información en la documentación disponible de este sitio."
+            if contact_text:
+                answer += f"\n\nPodés consultar al equipo por estos canales:\n{contact_text}"
+            else:
+                answer += " No tengo un canal de contacto configurado para este sitio."
             return {
-                "answer": "No encontré esa información en la documentación disponible de este sitio. Te recomiendo consultar su canal de soporte.",
-                "sources": [],
+                "answer": answer,
+                "sources": contact_sources,
             }
         if route == "web" and not results:
             return {"answer": "No pude obtener resultados web actualizados en este momento. Probá de nuevo más tarde.", "sources": []}
 
         if route == "knowledge":
             context = "\n\n".join(document.page_content for document in documents)
-            system = f"{ANSWER_KNOWLEDGE}\n\nDocumentación:\n{context}"
+            contact_text, contact_sources = _contact_details(site) if site else ("", [])
+            contact_context = contact_text or "No hay canales de contacto configurados para este sitio."
+            system = (
+                f"{ANSWER_KNOWLEDGE}\n\nDocumentación:\n{context}"
+                f"\n\nCanales de contacto verificados:\n{contact_context}"
+            )
             sources = [{
                 "title": Path(document.metadata.get("source", "Documentación del sitio")).name,
                 "url": None,
                 "type": "site_documentation",
-            } for document in documents]
+            } for document in documents] + contact_sources
         elif route == "web":
             context = "\n\n".join(
                 f"{item.get('title', '')}: {item.get('content', '')} {item.get('url', '')}"
@@ -108,9 +172,22 @@ def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
             (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
             for item in state.get("history", [])[-10:]
         ]
-        response = use_fallback(primary, fallback).invoke([
+        response = use_fallback(primary, fallbacks).invoke([
             SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
-        return {"answer": str(response.content), "sources": sources}
+        return {"answer": _response_text(response.content), "sources": sources}
 
     return answer
+
+
+def make_history_node():
+    """Append the latest exchange for LangGraph Studio's local thread view."""
+    def remember(state: AgentState) -> AgentState:
+        messages = [
+            *state.get("history", []),
+            {"role": "user", "content": state["question"]},
+            {"role": "assistant", "content": state["answer"]},
+        ]
+        return {"history": messages[-10:]}
+
+    return remember

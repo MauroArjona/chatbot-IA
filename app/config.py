@@ -10,8 +10,9 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
-    deepseek_api_key: str = ""
-    deepseek_model: str = "deepseek-flash"
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
     local_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     tavily_api_key: str = ""
     sites_config: Path = Path("sites.json")
@@ -23,6 +24,7 @@ class Settings(BaseSettings):
     conversation_ttl_seconds: int = 3600
     conversation_max_messages: int = 10
     conversation_max_sessions: int = 1000
+    langgraph_studio_site_id: str = ""
     client_api_keys: dict[str, str] = Field(
         default_factory=dict,
         validation_alias="CHATBOT_CLIENT_KEYS_JSON",
