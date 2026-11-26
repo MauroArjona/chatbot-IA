@@ -29,6 +29,23 @@ def _knowledge_question(state: AgentState) -> str:
     return f"{history}\nuser: {state['question']}" if history else state["question"]
 
 
+def _response_text(content: str | list) -> str:
+    """Keep provider metadata (signatures, block indexes, etc.) out of chat output."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text_blocks = [
+            block["text"]
+            for block in content
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and isinstance(block.get("text"), str)
+        ]
+        if text_blocks:
+            return "\n".join(text_blocks)
+    return "No pude generar una respuesta en texto en este momento. Probá de nuevo."
+
+
 def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
     classifier = primary.with_structured_output(RouteDecision, method="function_calling")
     if fallback is not None:
@@ -50,10 +67,10 @@ def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
     return classify
 
 
-def make_knowledge_search(settings: Settings, embeddings):
+def make_knowledge_search(settings: Settings, embeddings, fixed_site=None):
     def retrieve(state: AgentState) -> AgentState:
         documents = search_site_knowledge(
-            state["site"], embeddings, settings.vector_dir, _knowledge_question(state)
+            fixed_site or state["site"], embeddings, settings.vector_dir, _knowledge_question(state)
         )
         return {"documents": documents}
 
@@ -111,6 +128,19 @@ def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
         response = use_fallback(primary, fallback).invoke([
             SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
-        return {"answer": str(response.content), "sources": sources}
+        return {"answer": _response_text(response.content), "sources": sources}
 
     return answer
+
+
+def make_history_node():
+    """Append the latest exchange for LangGraph Studio's local thread view."""
+    def remember(state: AgentState) -> AgentState:
+        messages = [
+            *state.get("history", []),
+            {"role": "user", "content": state["question"]},
+            {"role": "assistant", "content": state["answer"]},
+        ]
+        return {"history": messages[-10:]}
+
+    return remember

@@ -24,9 +24,11 @@ def open_site_store(site: Site, embeddings: LocalMultilingualEmbeddings, storage
     with _stores_lock:
         if key not in _stores:
             store = Chroma(
-                collection_name=f"site_{site.id}",
+                # Version the collection so old indexes with squared-L2 scores are not reused.
+                collection_name=f"site_{site.id}_cosine_v2",
                 embedding_function=embeddings,
                 persist_directory=str(storage_dir),
+                collection_metadata={"hnsw:space": "cosine"},
             )
             chunks: list[Document] = load_site_documents(site.documents_dir)
             if chunks and not store.get().get("ids"):

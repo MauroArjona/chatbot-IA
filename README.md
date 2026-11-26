@@ -28,6 +28,10 @@ uvicorn app.main:app --reload
 
 La API queda en `http://127.0.0.1:8000`; `/docs` muestra el contrato y `/health` el estado. Configura `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` y `TAVILY_API_KEY` en `.env`. Gemini es el proveedor principal, DeepSeek es el respaldo y Tavily proporciona búsqueda web. El RAG usa embeddings multilingües locales y crea el índice en `var/chroma/`.
 
+## Probar el grafo en LangGraph Studio
+
+Instala las herramientas de desarrollo con `python -m pip install -r requirements-dev.txt` y, desde la raíz del proyecto con el entorno virtual activo, ejecuta `langgraph dev`. El servidor muestra la dirección local y el enlace de Studio. Configura `LANGSMITH_API_KEY` en `.env` si Studio pide iniciar sesión. Se usa el perfil indicado por `LANGGRAPH_STUDIO_SITE_ID`; si queda vacío, se toma el primer sitio de `sites.json`. Para probar el chat, usa una entrada como `{"question":"¿Cómo funciona el sitio?","history":[]}`. En el mismo thread de Studio se conservan hasta cinco intercambios de la conversación.
+
 ## Agregar documentación por sitio
 
 El RAG solo lee archivos `.md` y `.txt` de la carpeta asignada a cada sitio en `sites.json`. Mantén el contenido separado: `documents/vue-node/` para el perfil Vue/Node y `documents/python-site/` para el perfil Python. Agrega allí información respaldada por la documentación o el funcionamiento verificado del sitio.
