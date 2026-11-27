@@ -4,7 +4,7 @@ Sitio: [Sur en Precios](https://surenprecios.unp.edu.ar/)
 
 Ayuda: [Centro de Ayuda y Guía de Uso](https://surenprecios.unp.edu.ar/ayuda)
 
-Fuentes: textos copiados por el usuario de la página principal y de la página de ayuda el 21/11/2026. Este documento refleja únicamente esos textos; no se tuvo acceso al código ni se verificó cada afirmación contra el comportamiento en producción.
+Fuentes: textos copiados por el usuario de la página principal y de la página de ayuda el 21/11/2026, más textos de las páginas Categorías, subcategoría, Mis Canastas y edición de canasta compartidos el 27/11/2026. Este documento refleja únicamente esos textos; no se tuvo acceso al código ni se verificó cada afirmación contra el comportamiento en producción. Los conteos de artículos y resultados son variables y no deben tratarse como valores permanentes.
 
 ## Páginas y navegación identificadas
 
@@ -43,6 +43,20 @@ El buscador ofrece tres modalidades descritas en la ayuda:
 
 También se pueden explorar rubros desde **Categorías**. La guía enumera, entre otros, Almacén, Lácteos, Bebidas y Limpieza.
 
+### Explorar categorías y subcategorías
+
+La sección [Categorías](https://surenprecios.unp.edu.ar/departments) muestra departamentos del catálogo maestro. En el texto compartido aparecen Almacén (10 subcategorías), Bebidas (10), Bebé y Maternidad (3), Carnes y Pescados (5), Congelados (4), Electro, Bazar y Hogar (5), Frutas y Verduras (3), Limpieza (7), Lácteos y Frescos (7), Mascotas (4), Panadería y Confitería (3), y Perfumería y Cuidado Personal (8). Cada departamento muestra su cantidad de subcategorías y ofrece un acceso para verlas. Estas cantidades describen la captura y pueden cambiar si se actualiza el catálogo.
+
+Al abrir un departamento, la página presenta sus subcategorías. Por ejemplo, para Almacén aparecen Aceites y Vinagres, Almacén General, Arroz y Legumbres, Azúcar, Harinas y Repostería, Chocolates y Golosinas, Condimentos y Aderezos, Conservas y Enlatados, Desayuno y Merienda, Galletitas y Snacks, y Pastas Secas y Salsas. El enlace de retorno permite volver a todas las categorías.
+
+Al entrar en una subcategoría, se muestra su departamento, el nombre de la subcategoría y un listado de artículos. El listado copiado muestra columnas de EAN, producto, marca, envase y etiquetas; los EAN enlazan al análisis/estadísticas del artículo y las etiquetas enlazan a búsquedas por etiqueta. El número de artículos puede cambiar; no responder con los conteos de una captura como si fueran actuales.
+
+### Agregar artículos desde una canasta
+
+En la edición de una canasta se observan dos maneras de buscar artículos: **Búsqueda de Texto** y **Explorar Categorías**. La búsqueda de texto acepta descripción, marca o EAN, y presenta modalidades aproximada (fuzzy) y exacta. También aparece un selector de ciudad. Los resultados se muestran paginados; en el texto copiado se ofrecía agregar los 20 artículos de la página, además de agregar artículos individualmente. La cantidad de resultados por página puede variar.
+
+La opción **Explorar Categorías** dentro del editor permite elegir primero un departamento y luego una subcategoría para recorrer artículos y agregarlos a la canasta. El material compartido muestra esta navegación como una alternativa al buscador de texto.
+
 ## Interpretar los precios
 
 Al abrir el análisis de un producto o su EAN, la guía indica que se muestran:
@@ -58,6 +72,16 @@ La disponibilidad y los valores corresponden a los datos publicados/relevados; e
 ## Canastas
 
 La ayuda define una canasta como una lista de productos con cantidades. Describe la persistencia de artículos vinculados por EAN para que puedan asociarse con precios nuevos cuando se renueva el catálogo. También indica que una canasta puede hacerse pública y compartirse mediante un enlace único; según la guía, quien tenga el enlace puede consultarla u optimizarla sin registrarse.
+
+### Mis Canastas y edición
+
+En la página **Mis Canastas** el texto compartido muestra la opción **Crear Nueva Canasta**, un campo para abrir una canasta pública mediante su UUID y una opción para importar una canasta desde un archivo YAML. También aparece una lista de canastas guardadas con su nombre, visibilidad, cantidad de artículos y acciones como editar, optimizar, descargar YAML, descargar precios en JSON y eliminar.
+
+En la edición se puede cambiar el nombre de la canasta, guardar cambios y marcarla como pública para compartirla mediante UUID. La interfaz muestra accesos a optimizar la canasta, descargarla como YAML y descargar los precios como JSON. Estos formatos corresponden a las opciones visibles en la interfaz; no asumir detalles internos del contenido de los archivos.
+
+La tabla de artículos de una canasta muestra controles de activo, producto, cantidad (Q), fracción (N/D), ponderación (W) y acción. El texto de la página explica que las cantidades y ponderaciones intervienen en el cálculo de la canasta, y que desactivar un artículo lo excluye temporalmente de la optimización. Si la canasta está vacía, la interfaz indica que se pueden agregar artículos mediante el buscador o el explorador de categorías.
+
+El usuario compartió una vista de **Mis Canastas Guardadas**, no un registro de versiones o un historial de cambios. No afirmar que el sitio conserva un historial de modificaciones de cada canasta porque el material no lo confirma.
 
 ## Optimizador
 
