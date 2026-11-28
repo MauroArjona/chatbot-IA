@@ -11,6 +11,12 @@ No. La ayuda la presenta como una iniciativa pública, libre y gratuita.
 ## ¿Necesito registrarme para consultar precios?
 No para buscar productos, consultar estadísticas o comparar precios. La guía indica que el registro solo es necesario para guardar canastas privadas permanentes en un perfil.
 
+## ¿Qué beneficios tengo al registrarme?
+Al registrarte podés guardar canastas privadas de forma permanente en tu perfil, para volver a usarlas cuando quieras. No necesitás cuenta para buscar productos, consultar estadísticas ni comparar precios: todo eso es público. Tampoco para ver u optimizar una canasta pública que te compartan con un enlace.
+
+## ¿Para qué sirve crear una cuenta?
+Sirve para guardar canastas privadas permanentes en tu perfil. El sitio no indica otras ventajas de tener una cuenta.
+
 ## ¿Cómo exploro los productos por categoría?
 Entrá en [Categorías](https://surenprecios.unp.edu.ar/departments), elegí un departamento y luego una subcategoría. La página de subcategoría muestra los artículos correspondientes. Por ejemplo, dentro de Almacén aparece Chocolates y Golosinas. Los conteos que muestra la página pueden cambiar.
 
