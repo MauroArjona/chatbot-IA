@@ -48,7 +48,7 @@ Cada sitio puede declarar sus canales verificados en el campo `contact` de `site
 
 Los documentos RAG deben respaldar las respuestas sobre el uso del sitio. Para precios actuales, el agente debe usar la búsqueda actualizada y sus fuentes; el texto estático de ayuda no es una base de cotizaciones en tiempo real. El perfil Vue/Node permanece como plantilla hasta recibir su documentación.
 
-En la primera consulta sobre un sitio, el servicio prepara su índice bajo `var/chroma/`. Para reconstruirlo elimina ese directorio de datos y reinicia. En producción monta un volumen persistente; el almacén local no está pensado para múltiples réplicas.
+En la primera consulta de conocimiento sobre un sitio, el servicio prepara su índice bajo `var/chroma/`. Cuando agregas, editas o eliminas archivos `.md` o `.txt` del perfil, el servicio sincroniza los fragmentos con Chroma en la siguiente consulta documental; no hace falta borrar el índice ni reiniciar si ya está corriendo una versión con esta sincronización. En producción, publica los documentos junto con el código y asegúrate de que el servicio tenga la versión actualizada. Solo para una reconstrucción completa (por ejemplo, tras cambiar el modelo de embeddings o la métrica), detén el servicio, elimina únicamente `var/chroma/` y vuelve a iniciarlo; el índice se recrea en la próxima consulta documental. Monta un volumen persistente en producción; el almacén local no está pensado para múltiples réplicas.
 
 ## Solicitud, privacidad y controles
 
