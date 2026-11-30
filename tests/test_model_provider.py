@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+from langchain_core.runnables import RunnableLambda
+
 from app.config import Settings
 from app.services import model_provider
 
@@ -37,3 +39,26 @@ def test_gemini_fallback_reuses_primary_key_when_backup_is_empty(monkeypatch):
     )
 
     assert fallbacks[0].options["api_key"] == primary.options["api_key"]
+
+
+def test_provider_fallbacks_continue_in_order_after_an_error():
+    attempted = []
+
+    def failing_provider(name):
+        def call(_input):
+            attempted.append(name)
+            raise RuntimeError("provider quota exhausted")
+
+        return RunnableLambda(call)
+
+    def working_provider(_input):
+        attempted.append("last_fallback")
+        return "fallback answer"
+
+    chain = model_provider.use_fallback(
+        failing_provider("gemini"),
+        [failing_provider("gemini-lite"), RunnableLambda(working_provider)],
+    )
+
+    assert chain.invoke("question") == "fallback answer"
+    assert attempted == ["gemini", "gemini-lite", "last_fallback"]

@@ -36,4 +36,4 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
 def use_fallback(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
     if not fallbacks:
         return primary
-    return primary.with_fallbacks(fallbacks)
+    return primary.with_fallbacks(fallbacks, exceptions_to_handle=(Exception,))

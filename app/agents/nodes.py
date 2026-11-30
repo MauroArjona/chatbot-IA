@@ -78,7 +78,7 @@ def make_classifier(
         classifier = classifier.with_fallbacks([
             model.with_structured_output(RouteDecision, method="function_calling")
             for model in fallbacks
-        ])
+        ], exceptions_to_handle=(Exception,))
 
     def classify(state: AgentState) -> AgentState:
         site = fixed_site or state.get("site")
