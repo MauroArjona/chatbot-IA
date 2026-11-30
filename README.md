@@ -30,7 +30,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 uvicorn app.main:app --reload
 ```
 
-La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden es Gemini principal, Gemini Flash-Lite con la misma clave y Groq si configuraste su clave. Se usa un solo intento por modelo para cambiar rápido ante errores del proveedor. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
+La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden es Gemini principal, Gemini Flash-Lite y Groq si configuraste su clave. `GEMINI_FALLBACK_API_KEY` permite usar una clave distinta para Flash-Lite; para respaldo ante cuota agotada, debe pertenecer a otro proyecto de Google, porque las claves del mismo proyecto comparten cuota. Si se deja vacía, reutiliza `GEMINI_API_KEY`. Se usa un solo intento por modelo para cambiar rápido ante errores del proveedor. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
 
 ## Probar el grafo en LangGraph Studio
 

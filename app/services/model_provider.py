@@ -17,7 +17,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
     fallbacks: list[BaseChatModel] = [
         ChatGoogleGenerativeAI(
             model=settings.gemini_fallback_model,
-            api_key=settings.gemini_api_key,
+            api_key=settings.gemini_fallback_api_key or settings.gemini_api_key,
             temperature=0.2,
             max_retries=0,
         )
