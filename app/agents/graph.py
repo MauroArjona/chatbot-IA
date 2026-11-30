@@ -9,13 +9,13 @@ from app.sites import Site
 
 
 def build_graph(settings: Settings, fixed_site: Site | None = None):
-    primary, fallback = create_chat_models(settings)
+    primary, fallbacks = create_chat_models(settings)
     embeddings = create_embeddings(settings)
     workflow = StateGraph(AgentState)
-    workflow.add_node("classify", make_classifier(primary, fallback))
+    workflow.add_node("classify", make_classifier(primary, fallbacks))
     workflow.add_node("search_knowledge", make_knowledge_search(settings, embeddings, fixed_site))
     workflow.add_node("search_web", make_web_search(settings))
-    workflow.add_node("answer", make_answer_node(primary, fallback))
+    workflow.add_node("answer", make_answer_node(primary, fallbacks))
     workflow.add_edge(START, "classify")
     workflow.add_conditional_edges(
         "classify",

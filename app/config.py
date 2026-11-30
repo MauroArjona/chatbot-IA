@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
+    gemini_fallback_api_key: str = ""
     deepseek_api_key: str = ""
     deepseek_model: str = "deepseek-flash"
     local_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

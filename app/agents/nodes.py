@@ -46,12 +46,13 @@ def _response_text(content: str | list) -> str:
     return "No pude generar una respuesta en texto en este momento. Probá de nuevo."
 
 
-def make_classifier(primary: BaseChatModel, fallback: BaseChatModel | None):
+def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
     classifier = primary.with_structured_output(RouteDecision, method="function_calling")
-    if fallback is not None:
+    if fallbacks:
         classifier = classifier.with_fallbacks([
-            fallback.with_structured_output(RouteDecision, method="function_calling")
-        ])
+            model.with_structured_output(RouteDecision, method="function_calling")
+            for model in fallbacks
+        ], exceptions_to_handle=(Exception,))
 
     def classify(state: AgentState) -> AgentState:
         decision = classifier.invoke([
@@ -85,7 +86,7 @@ def make_web_search(settings: Settings):
     return search
 
 
-def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
+def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
     def answer(state: AgentState) -> AgentState:
         route = state["route"]
         documents = state.get("documents", [])
@@ -125,7 +126,7 @@ def make_answer_node(primary: BaseChatModel, fallback: BaseChatModel | None):
             (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
             for item in state.get("history", [])[-10:]
         ]
-        response = use_fallback(primary, fallback).invoke([
+        response = use_fallback(primary, fallbacks).invoke([
             SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
         return {"answer": _response_text(response.content), "sources": sources}
