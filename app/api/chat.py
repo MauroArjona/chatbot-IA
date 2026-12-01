@@ -9,6 +9,8 @@ from slowapi.util import get_remote_address
 from app.config import Settings
 from app.sites import Site
 
+PUBLIC_WIDGET_ORIGIN = "https://chatbot-ia-9cei.onrender.com"
+
 
 def make_rate_limit_key(settings: Settings):
     def rate_limit_key(request: Request) -> str:
@@ -103,7 +105,9 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
         if site is None:
             raise HTTPException(status_code=503, detail="Public chat site is not configured")
         origin = request.headers.get("origin")
-        if not origin or origin not in site.allowed_origins:
+        if not origin or (
+            origin not in site.allowed_origins and origin != PUBLIC_WIDGET_ORIGIN
+        ):
             raise HTTPException(status_code=403, detail="Origin is not allowed for public chat")
         if len(body.message) > settings.max_message_chars:
             raise HTTPException(status_code=413, detail="Message is too long")
@@ -122,7 +126,9 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
         if site is None:
             raise HTTPException(status_code=503, detail="Public chat site is not configured")
         origin = request.headers.get("origin")
-        if not origin or origin not in site.allowed_origins:
+        if not origin or (
+            origin not in site.allowed_origins and origin != PUBLIC_WIDGET_ORIGIN
+        ):
             raise HTTPException(status_code=403, detail="Origin is not allowed for public chat")
         request.app.state.chat_service.clear_session(site, session_id)
         return Response(status_code=204)
