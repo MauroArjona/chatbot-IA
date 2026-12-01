@@ -95,4 +95,36 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
         request.app.state.chat_service.clear_session(site, session_id)
         return Response(status_code=204)
 
+    @router.post("/api/v1/public/chat", response_model=ChatResponse)
+    @limiter.limit(f"{settings.rate_limit_per_minute}/minute")
+    async def public_chat(body: ChatRequest, request: Request):
+        """Unauthenticated browser endpoint for the public Sur en Precios widget."""
+        site = sites.get("sur-en-precios")
+        if site is None:
+            raise HTTPException(status_code=503, detail="Public chat site is not configured")
+        origin = request.headers.get("origin")
+        if not origin or origin not in site.allowed_origins:
+            raise HTTPException(status_code=403, detail="Origin is not allowed for public chat")
+        if len(body.message) > settings.max_message_chars:
+            raise HTTPException(status_code=413, detail="Message is too long")
+        try:
+            result = request.app.state.chat_service.ask(site, body.message.strip(), body.session_id)
+            return ChatResponse(**result)
+        except RuntimeError as exc:
+            status = 503 if "GEMINI_API_KEY" in str(exc) else 502
+            detail = "Chat service is not configured" if status == 503 else "The assistant could not answer right now"
+            raise HTTPException(status_code=status, detail=detail) from exc
+
+    @router.delete("/api/v1/public/chat", status_code=204)
+    @limiter.limit(f"{settings.rate_limit_per_minute}/minute")
+    async def clear_public_chat(request: Request, session_id: UUID):
+        site = sites.get("sur-en-precios")
+        if site is None:
+            raise HTTPException(status_code=503, detail="Public chat site is not configured")
+        origin = request.headers.get("origin")
+        if not origin or origin not in site.allowed_origins:
+            raise HTTPException(status_code=403, detail="Origin is not allowed for public chat")
+        request.app.state.chat_service.clear_session(site, session_id)
+        return Response(status_code=204)
+
     return router, limiter

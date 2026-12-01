@@ -1,0 +1,409 @@
+:root {
+  --chenque-accent: #17645d;
+  --chenque-accent-hover: #104c47;
+  --chenque-surface: #ffffff;
+  --chenque-page: #f4f6f4;
+  --chenque-ink: #1e2927;
+  --chenque-muted: #6c7774;
+  --chenque-line: #e4e9e7;
+  --chenque-user-bubble: #e6f2ef;
+  --chenque-shadow: 0 18px 60px rgb(20 42 38 / 22%);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgb(23 100 93 / 8%), transparent 34rem),
+    var(--chenque-page);
+  color: var(--chenque-ink);
+}
+
+.preview-card {
+  max-width: 760px;
+  margin-top: min(12vh, 7rem);
+  border: 1px solid var(--chenque-line);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 82%);
+  box-shadow: 0 20px 70px rgb(27 52 47 / 7%);
+}
+
+.chenque-launcher {
+  position: fixed;
+  z-index: 1050;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: grid;
+  width: 4.1rem;
+  height: 4.1rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--chenque-accent);
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(14 57 52 / 32%);
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.chenque-launcher:hover {
+  transform: translateY(-2px);
+  background: var(--chenque-accent-hover);
+  box-shadow: 0 11px 28px rgb(14 57 52 / 38%);
+}
+
+.chenque-launcher:focus-visible,
+.chenque-header-button:focus-visible,
+.chenque-send:focus-visible,
+.chenque-suggestion:focus-visible {
+  outline: 3px solid #f4bc5b;
+  outline-offset: 3px;
+}
+
+.chenque-launcher-icon,
+.chenque-avatar {
+  display: grid;
+  place-items: center;
+}
+
+.chenque-launcher-icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.chenque-launcher-icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.chenque-modal {
+  --bs-modal-zindex: 1055;
+}
+
+.chenque-modal .modal-dialog {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: calc(6.25rem + env(safe-area-inset-bottom));
+  width: min(25rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(39rem, calc(100dvh - 8rem - env(safe-area-inset-bottom)));
+  margin: 0;
+  transform: translateY(0.75rem) scale(0.985);
+  transform-origin: bottom right;
+  transition: transform 180ms ease-out;
+}
+
+.chenque-modal.show .modal-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.chenque-panel {
+  display: flex;
+  height: 100%;
+  min-height: 22rem;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid rgb(20 42 38 / 10%);
+  border-radius: 1.25rem;
+  background: var(--chenque-surface);
+  box-shadow: var(--chenque-shadow);
+}
+
+.chenque-header {
+  display: flex;
+  min-height: 5.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: var(--chenque-accent);
+  color: #fff;
+}
+
+.chenque-avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 15%);
+}
+
+.chenque-avatar svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.chenque-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chenque-title {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chenque-subtitle {
+  overflow: hidden;
+  margin-top: 0.15rem;
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chenque-header-button {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font-size: 1.55rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chenque-header-button:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+.chenque-messages {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.1rem 1rem 0.7rem;
+  scroll-behavior: smooth;
+}
+
+.chenque-message {
+  max-width: 88%;
+  animation: chenque-message-in 160ms ease-out;
+}
+
+.chenque-message--user {
+  align-self: flex-end;
+}
+
+.chenque-message--assistant {
+  align-self: flex-start;
+}
+
+.chenque-bubble {
+  padding: 0.72rem 0.85rem;
+  border-radius: 1rem;
+  color: var(--chenque-ink);
+  font-size: 0.91rem;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+.chenque-message--assistant .chenque-bubble {
+  border: 1px solid var(--chenque-line);
+  border-bottom-left-radius: 0.35rem;
+  background: #f7f9f8;
+}
+
+.chenque-message--user .chenque-bubble {
+  border-bottom-right-radius: 0.35rem;
+  background: var(--chenque-user-bubble);
+}
+
+.chenque-bubble a {
+  color: var(--chenque-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chenque-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.chenque-source {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--chenque-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--chenque-accent);
+  font-size: 0.72rem;
+  text-decoration: none;
+}
+
+.chenque-source:hover {
+  border-color: var(--chenque-accent);
+  background: #f2f8f6;
+}
+
+.chenque-suggestions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.75rem;
+}
+
+.chenque-suggestion {
+  padding: 0.38rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--chenque-accent) 28%, white);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--chenque-accent);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.chenque-suggestion:hover {
+  background: #eff7f5;
+}
+
+.chenque-composer {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 0.55rem;
+  margin: 0 0.85rem 0.75rem;
+  padding: 0.55rem;
+  border: 1px solid var(--chenque-line);
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(20 42 38 / 5%);
+}
+
+.chenque-input {
+  min-height: 2.5rem;
+  max-height: 7rem;
+  resize: none;
+  border: 0;
+  padding: 0.55rem 0.5rem;
+  box-shadow: none !important;
+  font-size: 0.9rem;
+}
+
+.chenque-input:focus {
+  border: 0;
+}
+
+.chenque-send {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--chenque-accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.chenque-send:hover:not(:disabled) {
+  background: var(--chenque-accent-hover);
+}
+
+.chenque-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.chenque-send svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.chenque-disclaimer {
+  position: absolute;
+  right: 0.6rem;
+  bottom: -1.25rem;
+  left: 0.6rem;
+  color: var(--chenque-muted);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.chenque-composer {
+  margin-bottom: 1.9rem;
+}
+
+.chenque-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  min-width: 3.5rem;
+}
+
+.chenque-typing span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: var(--chenque-muted);
+  animation: chenque-typing 900ms infinite ease-in-out;
+}
+
+.chenque-typing span:nth-child(2) { animation-delay: 120ms; }
+.chenque-typing span:nth-child(3) { animation-delay: 240ms; }
+
+@keyframes chenque-message-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes chenque-typing {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+}
+
+@media (max-width: 480px) {
+  .chenque-launcher {
+    right: max(0.9rem, env(safe-area-inset-right));
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+
+  .chenque-modal .modal-dialog {
+    right: max(0.5rem, env(safe-area-inset-right));
+    bottom: calc(5.2rem + env(safe-area-inset-bottom));
+    width: calc(100vw - 1rem);
+    height: min(42rem, calc(100dvh - 6.4rem - env(safe-area-inset-bottom)));
+  }
+
+  .chenque-panel {
+    border-radius: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

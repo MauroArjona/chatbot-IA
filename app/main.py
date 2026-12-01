@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -39,6 +40,23 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(router)
+
+FRONTEND_DIR = ROOT / "frontend"
+
+
+@app.get("/", include_in_schema=False)
+async def frontend_index():
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/chenque-bot.css", include_in_schema=False)
+async def frontend_stylesheet():
+    return FileResponse(FRONTEND_DIR / "chenque-bot.css")
+
+
+@app.get("/chenque-bot.js", include_in_schema=False)
+async def frontend_script():
+    return FileResponse(FRONTEND_DIR / "chenque-bot.js")
 
 
 @app.get("/health")

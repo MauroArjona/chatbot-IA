@@ -11,6 +11,7 @@ settings.client_api_keys.update({
 })
 
 SUR_HEADERS = {"Authorization": "Bearer test-sur-en-precios-key"}
+PUBLIC_HEADERS = {"Origin": "https://chatbot-ia-9cei.onrender.com"}
 
 
 def request(method: str, path: str, **kwargs):
@@ -86,6 +87,56 @@ def test_api_key_selects_its_site(monkeypatch):
     response = request("POST", "/api/v1/chat", headers=SUR_HEADERS, json={"message": "hola"})
     assert response.status_code == 200
     assert response.json()["site_id"] == "sur-en-precios"
+
+
+def test_public_chat_returns_site_answer_without_exposing_api_key(monkeypatch):
+    def fake_ask(site, question, session_id=None):
+        return {
+            "answer": f"Respuesta para: {question}",
+            "sources": [{"title": "Ayuda", "url": "https://surenprecios.unp.edu.ar/ayuda"}],
+            "session_id": session_id or uuid4(),
+            "site_id": site.id,
+        }
+
+    monkeypatch.setattr(app.state.chat_service, "ask", fake_ask)
+    monkeypatch.setattr(settings, "client_api_keys", {})
+    response = request(
+        "POST",
+        "/api/v1/public/chat",
+        headers=PUBLIC_HEADERS,
+        json={"message": "¿Cómo funciona Sur en Precios?"},
+    )
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Respuesta para: ¿Cómo funciona Sur en Precios?"
+    assert response.json()["site_id"] == "sur-en-precios"
+    assert response.json()["sources"][0]["title"] == "Ayuda"
+
+
+def test_public_chat_rejects_unlisted_origin():
+    response = request(
+        "POST",
+        "/api/v1/public/chat",
+        headers={"Origin": "https://unknown.example"},
+        json={"message": "hola"},
+    )
+    assert response.status_code == 403
+
+
+def test_public_chat_clears_the_site_session(monkeypatch):
+    cleared = []
+    session_id = uuid4()
+
+    def fake_clear(site, cleared_session_id):
+        cleared.append((site.id, cleared_session_id))
+
+    monkeypatch.setattr(app.state.chat_service, "clear_session", fake_clear)
+    response = request(
+        "DELETE",
+        f"/api/v1/public/chat?session_id={session_id}",
+        headers=PUBLIC_HEADERS,
+    )
+    assert response.status_code == 204
+    assert cleared == [("sur-en-precios", session_id)]
 
 
 def test_clear_session_requires_authentication():

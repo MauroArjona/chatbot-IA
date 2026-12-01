@@ -42,7 +42,7 @@ El RAG usa embeddings multilingües locales. La primera consulta documental desc
 
 ## Perfil de Sur en Precios
 
-`sites.json` registra el ID `sur-en-precios`, el origen `https://surenprecios.unp.edu.ar` y la carpeta `documents/python-site/`. La guía y FAQ allí reflejan el texto de ayuda compartido para `https://surenprecios.unp.edu.ar/ayuda`. Aún deben contrastarse con el código y el comportamiento del sitio; el repositorio de la web no está incluido aquí, así que la integración de la interfaz sigue pendiente.
+`sites.json` registra el ID `sur-en-precios`, el origen `https://surenprecios.unp.edu.ar` y la carpeta `documents/python-site/`. La guía y FAQ allí reflejan el texto de ayuda compartido para `https://surenprecios.unp.edu.ar/ayuda`. El servicio sirve el widget `frontend/` desde `/` y expone `/api/v1/public/chat` para ese sitio, con orígenes permitidos y límite de frecuencia. El código de la web Sur en Precios no está incluido aquí, por lo que instalar el widget dentro de esa página sigue pendiente.
 
 Cada sitio puede declarar sus canales verificados en el campo `contact` de `sites.json` (`email`, `instagram`, `phone`, `hours`, `address` y `url`). El agente los ofrece cuando la documentación no alcanza para contestar; si el sitio no tiene ese bloque, no inventa datos de contacto.
 
@@ -63,7 +63,7 @@ La memoria no es permanente ni se comparte entre procesos: se pierde al reinicia
 ## Integrar
 
 - Vue/Node/Vercel: adapta `examples/node-vercel/api/chat.js` como proxy desde la función Node y configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY` en el backend. La clave debe estar mapeada a `vue-node` en el servicio.
-- Sur en Precios/Python: adapta `examples/python-client/fastapi_router.py` en el backend FastAPI (o el patrón de `client.py` en el framework que use la web). Configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY` en el servidor de Sur; esa clave debe estar mapeada a `sur-en-precios`.
+- Widget público de Sur en Precios: carga los recursos de `frontend/` en la web y usa `/api/v1/public/chat`; el servicio fija el sitio a `sur-en-precios`, valida el origen y limita consultas por IP. Para usar la API privada desde el backend Python, adapta `examples/python-client/fastapi_router.py` y configura `CHATBOT_SERVICE_URL` y `CHATBOT_API_KEY` en el servidor de Sur.
 
 Estos ejemplos son patrones y aún no están conectados al código del sitio.
 

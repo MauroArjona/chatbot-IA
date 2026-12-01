@@ -9,7 +9,7 @@
     {
       "id": "sur-en-precios",
       "name": "Sur en Precios",
-      "allowed_origins": ["https://surenprecios.unp.edu.ar", "http://localhost:8001"],
+      "allowed_origins": ["https://surenprecios.unp.edu.ar", "https://chatbot-ia-9cei.onrender.com", "http://localhost:8001"],
       "documents_dir": "python-site",
       "contact": {
         "email": "observatorioFCE@gmail.com",

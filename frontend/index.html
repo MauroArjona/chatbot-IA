@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f6f4">
+    <title>Vista previa · Chenque Bot</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+      crossorigin="anonymous"
+    >
+    <link rel="stylesheet" href="./chenque-bot.css">
+    <script>
+      window.CHENQUE_BOT_CONFIG = {
+        apiUrl: "/api/v1/public/chat",
+        name: "Chenque Bot",
+        subtitle: "Asistente de Sur en Precios",
+        iconUrl: "",
+        accentColor: "#17645d",
+        welcomeMessage: "¡Hola! Soy Chenque Bot. Puedo orientarte sobre cómo usar Sur en Precios, sus herramientas y dónde encontrar sus funciones.",
+        quickReplies: [
+          "¿Cómo busco un producto?",
+          "¿Cómo creo una canasta?",
+          "¿Qué hace el optimizador?"
+        ]
+      };
+    </script>
+  </head>
+  <body>
+    <main class="container py-5">
+      <div class="preview-card p-4 p-md-5 mx-auto">
+        <span class="badge rounded-pill text-bg-light border mb-3">Vista previa del widget</span>
+        <h1 class="display-6 fw-semibold">Chenque Bot</h1>
+        <p class="lead text-secondary mb-4">
+          El asistente aparece en la esquina inferior derecha. Tocá el botón redondo para abrirlo.
+        </p>
+        <p class="text-secondary small mb-0">
+          Esta interfaz está conectada a la ruta pública segura del chatbot en Render.
+        </p>
+      </div>
+    </main>
+
+    <button
+      class="chenque-launcher"
+      id="chenqueBotLauncher"
+      type="button"
+      aria-label="Abrir Chenque Bot"
+      aria-controls="chenqueBotModal"
+      aria-expanded="false"
+    >
+      <span class="chenque-launcher-icon" aria-hidden="true"></span>
+      <span class="visually-hidden">Abrir Chenque Bot</span>
+    </button>
+
+    <div
+      class="modal fade chenque-modal"
+      id="chenqueBotModal"
+      tabindex="-1"
+      aria-labelledby="chenqueBotTitle"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <section class="modal-content chenque-panel">
+          <header class="chenque-header">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              <div class="chenque-avatar" id="chenqueBotAvatar" aria-hidden="true"></div>
+              <div class="min-w-0">
+                <h2 class="chenque-title mb-0" id="chenqueBotTitle">Chenque Bot</h2>
+                <p class="chenque-subtitle mb-0" id="chenqueBotSubtitle">Asistente de Sur en Precios</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <button
+                class="chenque-header-button"
+                id="chenqueNewConversation"
+                type="button"
+                aria-label="Iniciar una conversación nueva"
+                title="Nueva conversación"
+              >
+                <span aria-hidden="true">↻</span>
+              </button>
+              <button
+                class="chenque-header-button"
+                id="chenqueBotClose"
+                type="button"
+                data-bs-dismiss="modal"
+                aria-label="Cerrar Chenque Bot"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="chenque-messages" id="chenqueBotMessages" aria-live="polite" aria-relevant="additions text"></div>
+          <div class="chenque-suggestions px-3" id="chenqueBotSuggestions" aria-label="Consultas sugeridas"></div>
+
+          <div class="chenque-status visually-hidden" id="chenqueBotStatus" role="status" aria-live="polite"></div>
+
+          <form class="chenque-composer" id="chenqueBotForm">
+            <label class="visually-hidden" for="chenqueBotInput">Escribí tu consulta</label>
+            <textarea
+              class="form-control chenque-input"
+              id="chenqueBotInput"
+              rows="1"
+              maxlength="4000"
+              placeholder="Escribí tu consulta…"
+              required
+            ></textarea>
+            <button class="chenque-send" id="chenqueBotSend" type="submit" aria-label="Enviar consulta">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.2 21 12 3.4 3.8l.1 6.4 12.2 1.8-12.2 1.8z" fill="currentColor"/></svg>
+            </button>
+            <p class="chenque-disclaimer mb-0">Las respuestas pueden contener errores. No compartas datos personales.</p>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+      crossorigin="anonymous"
+    ></script>
+    <script src="./chenque-bot.js" defer></script>
+  </body>
+</html>
