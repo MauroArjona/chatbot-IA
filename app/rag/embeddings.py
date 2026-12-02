@@ -1,32 +1,29 @@
 from langchain_core.embeddings import Embeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from app.config import Settings
 
 
-class LocalMultilingualEmbeddings(Embeddings):
-    """Local embeddings keep RAG available when a hosted LLM reaches its quota."""
+class GeminiEmbeddings(Embeddings):
+    """Use Gemini's hosted embedding API for documents and retrieval queries."""
 
-    def __init__(self, model_name: str, cache_dir: str):
-        self.model_name = model_name
-        self.cache_dir = cache_dir
-        self._model = None
-
-    def _get_model(self):
-        if self._model is None:
-            from fastembed import TextEmbedding
-
-            self._model = TextEmbedding(model_name=self.model_name, cache_dir=self.cache_dir)
-        return self._model
+    def __init__(self, model_name: str, api_key: str):
+        self._client = GoogleGenerativeAIEmbeddings(
+            model=model_name,
+            google_api_key=api_key,
+        )
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return [vector.tolist() for vector in self._get_model().passage_embed(texts)]
+        return self._client.embed_documents(texts, task_type="RETRIEVAL_DOCUMENT")
 
     def embed_query(self, text: str) -> list[float]:
-        return next(self._get_model().query_embed(text)).tolist()
+        return self._client.embed_query(text, task_type="RETRIEVAL_QUERY")
 
 
-def create_embeddings(settings: Settings) -> LocalMultilingualEmbeddings:
-    return LocalMultilingualEmbeddings(
-        model_name=settings.local_embedding_model,
-        cache_dir=str(settings.vector_dir.parent / "embeddings"),
+def create_embeddings(settings: Settings) -> GeminiEmbeddings:
+    if not settings.gemini_api_key:
+        raise RuntimeError("GEMINI_API_KEY is required for embeddings")
+    return GeminiEmbeddings(
+        model_name=settings.gemini_embedding_model,
+        api_key=settings.gemini_api_key,
     )

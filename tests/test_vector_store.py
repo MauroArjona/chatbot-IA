@@ -24,6 +24,7 @@ def test_new_site_collection_uses_cosine_and_indexes_documents(tmp_path: Path):
     matches = store.similarity_search_with_relevance_scores("guía de uso", k=1)
 
     assert store._collection.metadata == {"hnsw:space": "cosine"}
+    assert store._collection.name == "site_test-site_gemini_v1"
     assert len(matches) == 1
     assert matches[0][1] >= 0.25
 

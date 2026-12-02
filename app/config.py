@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     gemini_fallback_api_key: str = ""
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
-    local_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    gemini_embedding_model: str = "gemini-embedding-001"
     tavily_api_key: str = ""
     sites_config: Path = Path("sites.json")
     documents_dir: Path = Path("documents")

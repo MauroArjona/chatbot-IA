@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING
 
-from app.rag.embeddings import LocalMultilingualEmbeddings
+from app.rag.embeddings import GeminiEmbeddings
 
 from app.sites import Site
 
@@ -51,7 +51,7 @@ def _sync_site_documents(store: Chroma, site: Site) -> None:
         )
 
 
-def open_site_store(site: Site, embeddings: LocalMultilingualEmbeddings, storage_dir: Path) -> Chroma:
+def open_site_store(site: Site, embeddings: GeminiEmbeddings, storage_dir: Path) -> Chroma:
     """Open the site's index and sync it to the current Markdown/text files."""
     from langchain_chroma import Chroma
 
@@ -59,9 +59,9 @@ def open_site_store(site: Site, embeddings: LocalMultilingualEmbeddings, storage
     with _stores_lock:
         if key not in _stores:
             store = Chroma(
-                # Version the collection so old indexes created with Chroma's
-                # default squared-L2 metric are not reused for cosine scores.
-                collection_name=f"site_{site.id}_cosine_v2",
+                # Gemini vectors differ in dimension from the previous local
+                # model, so use a new collection and rebuild the site index.
+                collection_name=f"site_{site.id}_gemini_v1",
                 embedding_function=embeddings,
                 persist_directory=str(storage_dir),
                 collection_metadata={"hnsw:space": "cosine"},

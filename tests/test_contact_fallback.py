@@ -50,7 +50,7 @@ def test_retrieved_knowledge_prompt_includes_contact_for_unanswered_questions():
     })
 
     system_prompt = model.messages[0].content
-    assert "Si la documentación no alcanza" in system_prompt
+    assert "Si la documentación no tiene la información" in system_prompt
     assert "observatorioFCE@gmail.com" in system_prompt
     assert "@observatoriofce.unpsjb" in system_prompt
     assert "(0297) 537-2525" in system_prompt

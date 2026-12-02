@@ -1,6 +1,6 @@
 # Chatbot IA multisitio
 
-Servicio independiente en Python/FastAPI con LangGraph, Gemini con respaldo Gemini Flash-Lite y Groq, búsqueda RAG de documentación propia y búsqueda web actualizada. La misma API admite más de una web y separa el conocimiento de cada sitio.
+Servicio independiente en Python/FastAPI con LangGraph, Gemini con respaldo Groq y Gemini Flash-Lite, búsqueda RAG de documentación propia y búsqueda web actualizada. La misma API admite más de una web y separa el conocimiento de cada sitio.
 
 ## Estructura
 
@@ -30,15 +30,15 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 uvicorn app.main:app --reload
 ```
 
-La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden es Gemini principal, Gemini Flash-Lite y Groq si configuraste su clave. `GEMINI_FALLBACK_API_KEY` permite usar una clave distinta para Flash-Lite; para respaldo ante cuota agotada, debe pertenecer a otro proyecto de Google, porque las claves del mismo proyecto comparten cuota. Si se deja vacía, reutiliza `GEMINI_API_KEY`. Se usa un solo intento por modelo para cambiar rápido ante errores del proveedor. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
+La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden ante errores es Gemini principal, Groq si configuraste su clave y Gemini Flash-Lite. `GEMINI_FALLBACK_API_KEY` permite usar una clave distinta para Flash-Lite; para respaldo ante cuota agotada, debe pertenecer a otro proyecto de Google, porque las claves del mismo proyecto comparten cuota. Si se deja vacía, reutiliza `GEMINI_API_KEY`. Se usa un solo intento por modelo para cambiar rápido ante errores del proveedor. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
 
 ## Probar el grafo en LangGraph Studio
 
-La configuración local está en `langgraph.json`. Instala las herramientas de desarrollo con `python -m pip install -r requirements-dev.txt` y, desde la raíz de este proyecto con `.venv` activa, ejecuta `langgraph dev`. El servidor local informa la dirección de la API (`http://localhost:2024`) y un enlace de Studio para abrir en el navegador. Para abrir Studio inicia sesión en LangSmith y configura `LANGSMITH_API_KEY` en `.env`; el servicio y las llamadas al modelo corren localmente. Gemini es obligatoria; Groq es opcional y Flash-Lite se usa como primer respaldo.
+La configuración local está en `langgraph.json`. Instala las herramientas de desarrollo con `python -m pip install -r requirements-dev.txt` y, desde la raíz de este proyecto con `.venv` activa, ejecuta `langgraph dev`. El servidor local informa la dirección de la API (`http://localhost:2024`) y un enlace de Studio para abrir en el navegador. Para abrir Studio inicia sesión en LangSmith y configura `LANGSMITH_API_KEY` en `.env`; el servicio y las llamadas al modelo corren localmente. Gemini es obligatoria; Groq es opcional y se intenta antes de Flash-Lite cuando falla Gemini.
 
 El grafo de Studio usa el perfil `sur-en-precios` si existe en `sites.json`; en caso contrario toma el primer sitio. Puedes fijar otro perfil con `LANGGRAPH_STUDIO_SITE_ID`. En el panel Graph, prueba una entrada como `{"question":"¿Cómo funciona el sitio?","history":[]}`. Para continuar una conversación en el mismo thread de Studio, introduce la siguiente entrada con `question`; el grafo conserva hasta cinco intercambios durante esa ejecución local. Esta memoria de Studio y sus checkpoints no reemplazan la memoria temporal del servicio FastAPI.
 
-El RAG usa embeddings multilingües locales. La primera consulta documental descarga el modelo de embeddings (aprox. 220 MB); queda en caché bajo `var/embeddings/`.
+El RAG usa `gemini-embedding-001` mediante la API de Gemini. Los documentos se convierten en vectores al crear o sincronizar el índice; cada consulta clasificada como conocimiento genera un vector de consulta para buscar los fragmentos relevantes. Las consultas generales y web no usan embeddings. Al cambiar desde el modelo local, Chroma crea una colección Gemini nueva y vuelve a indexar los documentos la primera vez que se consulta conocimiento. El nivel gratuito de Gemini tiene límites propios para este modelo; consulta los valores vigentes en AI Studio. En el nivel gratuito, Google puede usar las entradas para mejorar sus productos.
 
 ## Perfil de Sur en Precios
 
