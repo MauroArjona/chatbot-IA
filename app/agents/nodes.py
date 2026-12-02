@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -28,6 +29,27 @@ def _conversation_text(state: AgentState) -> str:
 def _knowledge_question(state: AgentState) -> str:
     history = _conversation_text(state)
     return f"{history}\nuser: {state['question']}" if history else state["question"]
+
+
+def _is_place_followup(question: str) -> bool:
+    """Recognize short place/date clarifications that inherit the prior user topic."""
+    normalized = " ".join(question.lower().strip().split())
+    return len(normalized.split()) <= 10 and bool(
+        re.match(r"^(?:y\s+)?(?:(?:hoy|ahora)\s+)?(?:en|para|desde)\b", normalized)
+    )
+
+
+def _web_query(state: AgentState) -> str:
+    question = state["question"].strip()
+    previous_user_questions = [
+        item["content"].strip()
+        for item in state.get("history", [])
+        if item.get("role") == "user" and item.get("content", "").strip()
+    ]
+    if previous_user_questions and _is_place_followup(question):
+        # Preserve the user's topic, not any possibly incorrect prior assistant answer.
+        return f"{previous_user_questions[-1]} {question}"
+    return state.get("web_query") or question
 
 
 def _response_text(content: str | list) -> str:
@@ -93,7 +115,10 @@ def make_classifier(
             ],
             HumanMessage(content=state["question"]),
         ])
-        return {"route": decision.route}
+        result = {"route": decision.route}
+        if decision.route == "web":
+            result["web_query"] = getattr(decision, "web_query", None) or ""
+        return result
 
     return classify
 
@@ -110,8 +135,7 @@ def make_knowledge_search(settings: Settings, embeddings, fixed_site: Site | Non
 
 def make_web_search(settings: Settings):
     def search(state: AgentState) -> AgentState:
-        # Keep prior conversation out of the third-party web search query.
-        return {"web_results": search_web(state["question"], settings)}
+        return {"web_results": search_web(_web_query(state), settings)}
 
     return search
 

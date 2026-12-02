@@ -10,6 +10,7 @@ class AgentState(TypedDict, total=False):
     history: list[dict[str, str]]
     site: Site
     route: Literal["knowledge", "web", "general"]
+    web_query: str
     documents: list[Document]
     web_results: list[dict]
     answer: str
