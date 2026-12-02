@@ -14,7 +14,7 @@
       "¿Qué hace el optimizador?"
     ],
     maxMessageLength: 4000,
-    requestTimeoutMs: 25000
+    requestTimeoutMs: 60000
   };
   const config = { ...defaults, ...(window.CHENQUE_BOT_CONFIG || {}) };
   const sessionStorageKey = "chenqueBotSessionId";
@@ -163,7 +163,11 @@
       setStatus("Respuesta recibida.");
     } catch (error) {
       typing.remove();
-      addMessage("assistant", error.message || "No pude conectarme ahora. Probá de nuevo en unos minutos.");
+      const wasAborted = error?.name === "AbortError"
+        || error?.message?.includes("signal is aborted");
+      addMessage("assistant", wasAborted
+        ? "La consulta está tardando más de lo esperado. Esperá un momento y probá de nuevo."
+        : error.message || "No pude conectarme ahora. Probá de nuevo en unos minutos.");
       setStatus("No se pudo completar la consulta.");
     } finally {
       setPending(false);
