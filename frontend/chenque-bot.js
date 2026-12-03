@@ -14,7 +14,7 @@
       "¿Qué hace el optimizador?"
     ],
     maxMessageLength: 4000,
-    requestTimeoutMs: 60000
+    requestTimeoutMs: 90000
   };
   const config = { ...defaults, ...(window.CHENQUE_BOT_CONFIG || {}) };
   const sessionStorageKey = "chenqueBotSessionId";

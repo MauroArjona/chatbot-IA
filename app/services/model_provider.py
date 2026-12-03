@@ -13,6 +13,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
         api_key=settings.gemini_api_key,
         temperature=0.2,
         max_retries=0,
+        request_timeout=12.0,
     )
     fallbacks: list[BaseChatModel] = []
     # Try a different Gemini model first; if Google is still unavailable,
@@ -22,6 +23,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
         api_key=settings.gemini_fallback_api_key or settings.gemini_api_key,
         temperature=0.2,
         max_retries=0,
+        request_timeout=12.0,
     ))
     if settings.groq_api_key:
         fallbacks.append(ChatOpenAI(
@@ -30,6 +32,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
             base_url="https://api.groq.com/openai/v1",
             temperature=0.2,
             max_retries=0,
+            timeout=12.0,
         ))
     return primary, fallbacks
 
