@@ -90,6 +90,27 @@ def _contact_details(site: Site) -> tuple[str, list[dict]]:
     return "\n".join(lines), sources
 
 
+def _document_source_title(document) -> str:
+    filename = Path(document.metadata.get("source", "")).name
+    friendly_titles = {
+        "faq.md": "Preguntas frecuentes",
+        "manual.md": "Manual de usuario",
+    }
+    fallback_title = Path(filename).stem.replace("_", " ").replace("-", " ").title()
+    return friendly_titles.get(filename.casefold(), fallback_title or "Documentación del sitio")
+
+
+def _unique_sources(sources: list[dict]) -> list[dict]:
+    unique = []
+    seen = set()
+    for source in sources:
+        key = (source.get("type"), source.get("title"), source.get("url"))
+        if key not in seen:
+            seen.add(key)
+            unique.append(source)
+    return unique
+
+
 def make_classifier(
     primary: BaseChatModel,
     fallbacks: list[BaseChatModel],
@@ -173,7 +194,7 @@ def make_answer_node(
                 f"\n\nCanales de contacto verificados:\n{contact_context}"
             )
             sources = [{
-                "title": Path(document.metadata.get("source", "Documentación del sitio")).name,
+                "title": _document_source_title(document),
                 "url": None,
                 "type": "site_documentation",
             } for document in documents] + contact_sources
@@ -199,7 +220,7 @@ def make_answer_node(
         response = use_fallback(primary, fallbacks).invoke([
             SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
-        return {"answer": _response_text(response.content), "sources": sources}
+        return {"answer": _response_text(response.content), "sources": _unique_sources(sources)}
 
     return answer
 

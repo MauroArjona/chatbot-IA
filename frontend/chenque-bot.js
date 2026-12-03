@@ -188,8 +188,23 @@
     appendSafeFormattedText(bubble, text);
     message.append(bubble);
 
+    const sourceTitles = {
+      "faq.md": "Preguntas frecuentes",
+      "manual.md": "Manual de usuario"
+    };
+    const seenSources = new Set();
     const safeSources = sources
       .filter((source) => source && typeof source.title === "string")
+      .map((source) => {
+        const filename = source.title.split(/[\\/]/).pop().toLowerCase();
+        return { ...source, title: sourceTitles[filename] || source.title };
+      })
+      .filter((source) => {
+        const key = `${source.type || ""}\u0000${source.title}\u0000${source.url || ""}`;
+        if (seenSources.has(key)) return false;
+        seenSources.add(key);
+        return true;
+      })
       .slice(0, 5);
     if (safeSources.length) {
       const sourceList = document.createElement("div");
