@@ -3,6 +3,7 @@ from pathlib import Path
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableLambda
 
 from app.services.model_provider import use_fallback
 
@@ -67,6 +68,25 @@ def _response_text(content: str | list) -> str:
         if text_blocks:
             return "\n".join(text_blocks)
     return "No pude generar una respuesta en texto en este momento. Probá de nuevo."
+
+
+def _require_text_response(response):
+    content = response.content
+    if isinstance(content, str) and content.strip():
+        return response
+    if isinstance(content, list) and any(
+        isinstance(block, dict)
+        and block.get("type") == "text"
+        and isinstance(block.get("text"), str)
+        and block["text"].strip()
+        for block in content
+    ):
+        return response
+    raise RuntimeError("Model returned an empty response")
+
+
+def _validate_text_output(model):
+    return model | RunnableLambda(_require_text_response)
 
 
 def _contact_details(site: Site) -> tuple[str, list[dict]]:
@@ -217,7 +237,10 @@ def make_answer_node(
             (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
             for item in state.get("history", [])[-10:]
         ]
-        response = use_fallback(primary, fallbacks).invoke([
+        response = use_fallback(
+            _validate_text_output(primary),
+            [_validate_text_output(model) for model in fallbacks],
+        ).invoke([
             SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
         return {"answer": _response_text(response.content), "sources": _unique_sources(sources)}

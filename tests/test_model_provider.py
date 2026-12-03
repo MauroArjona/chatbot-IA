@@ -25,10 +25,10 @@ def test_gemini_fallback_uses_separate_key_when_configured(monkeypatch):
     primary, fallbacks = model_provider.create_chat_models(settings)
 
     assert primary.options["api_key"] == "primary-key"
-    assert fallbacks[0].options["model"] == "openai/gpt-oss-20b"
-    assert fallbacks[0].options["api_key"] == "test-groq"
-    assert fallbacks[1].options["api_key"] == "backup-project-key"
-    assert fallbacks[1].options["model"] == "gemini-3.1-flash-lite"
+    assert fallbacks[0].options["api_key"] == "backup-project-key"
+    assert fallbacks[0].options["model"] == "gemini-3.1-flash-lite"
+    assert fallbacks[1].options["model"] == "openai/gpt-oss-20b"
+    assert fallbacks[1].options["api_key"] == "test-groq"
 
 
 def test_gemini_fallback_reuses_primary_key_when_backup_is_empty(monkeypatch):
@@ -47,8 +47,8 @@ def test_gemini_fallback_reuses_primary_key_when_backup_is_empty(monkeypatch):
         Settings(_env_file=None, gemini_api_key="primary-key", groq_api_key="test-groq")
     )
 
-    assert fallbacks[0].options["api_key"] == "test-groq"
-    assert fallbacks[1].options["api_key"] == primary.options["api_key"]
+    assert fallbacks[0].options["api_key"] == primary.options["api_key"]
+    assert fallbacks[1].options["api_key"] == "test-groq"
 
 
 def test_provider_fallbacks_continue_in_order_after_an_error():
@@ -67,8 +67,8 @@ def test_provider_fallbacks_continue_in_order_after_an_error():
 
     chain = model_provider.use_fallback(
         failing_provider("gemini"),
-        [failing_provider("groq"), failing_provider("gemini-lite"), RunnableLambda(working_provider)],
+        [failing_provider("gemini-lite"), failing_provider("groq"), RunnableLambda(working_provider)],
     )
 
     assert chain.invoke("question") == "fallback answer"
-    assert attempted == ["gemini", "groq", "gemini-lite", "last_fallback"]
+    assert attempted == ["gemini", "gemini-lite", "groq", "last_fallback"]

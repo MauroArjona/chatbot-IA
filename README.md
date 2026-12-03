@@ -1,6 +1,6 @@
 # Chatbot IA multisitio
 
-Servicio independiente en Python/FastAPI con LangGraph, Gemini con respaldo Groq y Gemini Flash-Lite, búsqueda RAG de documentación propia y búsqueda web actualizada. La misma API admite más de una web y separa el conocimiento de cada sitio.
+Servicio independiente en Python/FastAPI con LangGraph, Gemini con respaldo Gemini Flash-Lite y Groq, búsqueda RAG de documentación propia y búsqueda web actualizada. La misma API admite más de una web y separa el conocimiento de cada sitio.
 
 ## Estructura
 
@@ -30,11 +30,11 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 uvicorn app.main:app --reload
 ```
 
-La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden ante errores es Gemini principal, Groq si configuraste su clave y Gemini Flash-Lite. `GEMINI_FALLBACK_API_KEY` permite usar una clave distinta para Flash-Lite; para respaldo ante cuota agotada, debe pertenecer a otro proyecto de Google, porque las claves del mismo proyecto comparten cuota. Si se deja vacía, reutiliza `GEMINI_API_KEY`. Se usa un solo intento por modelo para cambiar rápido ante errores del proveedor. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
+La API queda en `http://127.0.0.1:8000`; `/docs` muestra su contrato y `/health` su estado. Completa `GEMINI_API_KEY`, `GROQ_API_KEY` (opcional) y `TAVILY_API_KEY` en `.env`. El orden ante errores es Gemini principal, Gemini Flash-Lite y Groq si configuraste su clave. La respuesta también cambia al siguiente modelo si el anterior devuelve texto vacío. `GEMINI_FALLBACK_API_KEY` permite usar una clave distinta para Flash-Lite; para respaldo ante cuota agotada, debe pertenecer a otro proyecto de Google, porque las claves del mismo proyecto comparten cuota. Si se deja vacía, reutiliza `GEMINI_API_KEY`. Se usa un solo intento por modelo y se avanza cuando el proveedor devuelve un error. Las claves deben permanecer en el backend, nunca en Vue ni en variables `VITE_*`.
 
 ## Probar el grafo en LangGraph Studio
 
-La configuración local está en `langgraph.json`. Instala las herramientas de desarrollo con `python -m pip install -r requirements-dev.txt` y, desde la raíz de este proyecto con `.venv` activa, ejecuta `langgraph dev`. El servidor local informa la dirección de la API (`http://localhost:2024`) y un enlace de Studio para abrir en el navegador. Para abrir Studio inicia sesión en LangSmith y configura `LANGSMITH_API_KEY` en `.env`; el servicio y las llamadas al modelo corren localmente. Gemini es obligatoria; Groq es opcional y se intenta antes de Flash-Lite cuando falla Gemini.
+La configuración local está en `langgraph.json`. Instala las herramientas de desarrollo con `python -m pip install -r requirements-dev.txt` y, desde la raíz de este proyecto con `.venv` activa, ejecuta `langgraph dev`. El servidor local informa la dirección de la API (`http://localhost:2024`) y un enlace de Studio para abrir en el navegador. Para abrir Studio inicia sesión en LangSmith y configura `LANGSMITH_API_KEY` en `.env`; el servicio y las llamadas al modelo corren localmente. Gemini es obligatoria; Flash-Lite es el primer respaldo y Groq es opcional como segundo respaldo.
 
 El grafo de Studio usa el perfil `sur-en-precios` si existe en `sites.json`; en caso contrario toma el primer sitio. Puedes fijar otro perfil con `LANGGRAPH_STUDIO_SITE_ID`. En el panel Graph, prueba una entrada como `{"question":"¿Cómo funciona el sitio?","history":[]}`. Para continuar una conversación en el mismo thread de Studio, introduce la siguiente entrada con `question`; el grafo conserva hasta cinco intercambios durante esa ejecución local. Esta memoria de Studio y sus checkpoints no reemplazan la memoria temporal del servicio FastAPI.
 

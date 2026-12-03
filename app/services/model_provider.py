@@ -15,6 +15,14 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
         max_retries=0,
     )
     fallbacks: list[BaseChatModel] = []
+    # Try a different Gemini model first; if Google is still unavailable,
+    # continue to the independent Groq provider.
+    fallbacks.append(ChatGoogleGenerativeAI(
+        model=settings.gemini_fallback_model,
+        api_key=settings.gemini_fallback_api_key or settings.gemini_api_key,
+        temperature=0.2,
+        max_retries=0,
+    ))
     if settings.groq_api_key:
         fallbacks.append(ChatOpenAI(
             model=settings.groq_model,
@@ -23,14 +31,6 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
             temperature=0.2,
             max_retries=0,
         ))
-    # Try another provider before a second Gemini model. This makes quota and
-    # provider outages fail over to Groq immediately when it is configured.
-    fallbacks.append(ChatGoogleGenerativeAI(
-        model=settings.gemini_fallback_model,
-        api_key=settings.gemini_fallback_api_key or settings.gemini_api_key,
-        temperature=0.2,
-        max_retries=0,
-    ))
     return primary, fallbacks
 
 
