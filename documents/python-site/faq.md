@@ -17,6 +17,12 @@ Al registrarte podés guardar canastas privadas de forma permanente en tu perfil
 ## ¿Para qué sirve crear una cuenta?
 Sirve para guardar canastas privadas permanentes en tu perfil. El sitio no indica otras ventajas de tener una cuenta.
 
+## ¿Cómo me registro y qué debo tener en cuenta?
+Al registrarte, elegís un nombre de usuario y una contraseña y debés aceptar el aviso de seguridad del formulario. El portal no almacena un correo electrónico ni un número de teléfono para recuperar la cuenta. Guardá el usuario y la contraseña en un gestor seguro antes de terminar el registro.
+
+## ¿Puedo recuperar mi usuario o restablecer la contraseña?
+No. El aviso del registro indica que, si olvidás o perdés el usuario o la contraseña, no es posible recuperarlos ni restablecerlos. El sitio no guarda correo ni teléfono para recuperación. El asistente no puede cambiar credenciales ni garantizar que el equipo de contacto pueda recuperarlas. No compartas tu contraseña en el chat; si todavía tenés acceso, guardala en un gestor seguro.
+
 ## ¿Cómo exploro los productos por categoría?
 Entrá en [Categorías](https://surenprecios.unp.edu.ar/departments), elegí un departamento y luego una subcategoría. La página de subcategoría muestra los artículos correspondientes. Por ejemplo, dentro de Almacén aparece Chocolates y Golosinas. Los conteos que muestra la página pueden cambiar.
 

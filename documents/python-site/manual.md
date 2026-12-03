@@ -102,6 +102,12 @@ La guía afirma que se incluyen cadenas obligadas a reportar precios diarios a S
 
 La ayuda indica que buscar productos, consultar estadísticas y comparar precios es público y no requiere cuenta. El registro solo sería necesario para guardar canastas privadas permanentes en un perfil.
 
+### Registro y pérdida de credenciales
+
+El formulario de registro solicita nombre de usuario, contraseña, confirmación de contraseña y aceptación explícita de un aviso de seguridad. Según ese aviso, el portal no almacena correos electrónicos ni números telefónicos para recuperar cuentas. El usuario y la contraseña no pueden recuperarse ni restablecerse si se olvidan o pierden. Se recomienda guardar ambas credenciales en un gestor de contraseñas seguro antes de finalizar el registro.
+
+Si una persona pregunta cómo recuperar su usuario o restablecer una contraseña olvidada, explicar con claridad que el aviso del portal dice que no es posible. No prometer que soporte podrá restablecerla ni solicitar que envíe su contraseña al chatbot. El equipo de contacto puede orientar sobre el uso general del sitio, pero la información disponible no afirma que pueda recuperar credenciales.
+
 ## Contacto
 
 La página de ayuda compartida indica estos canales institucionales:
