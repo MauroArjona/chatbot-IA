@@ -160,14 +160,15 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
             if catalog_products:
                 context = "\n".join(
                     f"Producto: {item.get('name')}; precio: {item.get('price')}; stock total: {item.get('stock')}; "
-                    f"categoría: {item.get('category')}; subcategoría: {item.get('subcategory')}; "
+                    f"marca informada: {item.get('marca')}; categoría: {item.get('category')}; subcategoría: {item.get('subcategory')}; "
                     f"variantes: {item.get('talles', [])}"
                     for item in catalog_products
                 )
                 system = (
                     "Respondé como asistente de compras de Panalera Gianluca usando exclusivamente el catálogo actual adjunto. "
-                    "Informá nombre, precio y stock tal como aparecen. Si hay varias coincidencias, mostralas para que el cliente elija. "
-                    "No supongas una marca, talle, presentación ni disponibilidad. No afirmes que agregaste nada al carrito; este paso solo consulta el catálogo. "
+                    "Informá nombre, precio y stock tal como aparecen. Solo menciona la marca si el campo 'marca informada' tiene un valor; no deduzcas marcas del nombre. "
+                    "Si hay varias coincidencias, mostralas para que el cliente elija. No supongas talle, presentación ni disponibilidad. "
+                    "No afirmes que agregaste nada al carrito; este paso solo consulta el catálogo. "
                     "Si una variante tiene stock cero, indicá que no está disponible.\n\nCatálogo actual:\n" + context
                 )
             else:

@@ -15,6 +15,7 @@ class AgentState(TypedDict, total=False):
     add_to_cart: bool
     requested_quantity: int
     catalog_products: list[dict]
+    products: list[dict]
     documents: list[Document]
     web_results: list[dict]
     answer: str
