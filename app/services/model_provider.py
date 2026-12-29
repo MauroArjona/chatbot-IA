@@ -13,6 +13,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
         api_key=settings.gemini_api_key,
         temperature=0.2,
         max_retries=0,
+        request_timeout=12.0,
     )
     fallbacks: list[BaseChatModel] = [
         ChatGoogleGenerativeAI(
@@ -20,6 +21,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
             api_key=settings.gemini_fallback_api_key or settings.gemini_api_key,
             temperature=0.2,
             max_retries=0,
+            request_timeout=12.0,
         )
     ]
     if settings.deepseek_api_key:
@@ -29,6 +31,7 @@ def create_chat_models(settings: Settings) -> tuple[BaseChatModel, list[BaseChat
             base_url="https://api.deepseek.com",
             temperature=0.2,
             max_retries=0,
+            timeout=12.0,
         ))
     return primary, fallbacks
 
