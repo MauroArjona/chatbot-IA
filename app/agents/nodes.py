@@ -16,6 +16,7 @@ from app.agents.prompts import (
 from app.agents.state import AgentState
 from app.config import Settings
 from app.tools.knowledge_search import search_site_knowledge
+from app.rag.document_loader import load_site_documents
 from app.tools.web_search import search_web
 
 
@@ -56,8 +57,18 @@ def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
         ], exceptions_to_handle=(Exception,))
 
     def classify(state: AgentState) -> AgentState:
+        site = state.get("site")
+        classifier_system = CLASSIFIER_SYSTEM
+        if site and site.id == "panalera-gianluca":
+            classifier_system += (
+                "\nEste asistente es exclusivamente para Panalera Gianluca. Consultas sobre cómo usar la tienda, "
+                "el carrito, las compras, los pedidos y el contacto van a knowledge. Consultas sobre productos, "
+                "marcas, talles, presentaciones, precios o stock van a catalog. No uses web. Cualquier tema ajeno "
+                "a la tienda, sus productos o esas acciones va a general. ‘¿Qué podés hacer?’ pregunta por las "
+                "funciones de la tienda y va a knowledge."
+            )
         decision = classifier.invoke([
-            SystemMessage(content=CLASSIFIER_SYSTEM),
+            SystemMessage(content=classifier_system),
             *[
                 (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
                 for item in state.get("history", [])[-10:]
@@ -77,9 +88,13 @@ def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
 
 def make_knowledge_search(settings: Settings, embeddings, fixed_site=None):
     def retrieve(state: AgentState) -> AgentState:
-        documents = search_site_knowledge(
-            fixed_site or state["site"], embeddings, settings.vector_dir, _knowledge_question(state)
-        )
+        site = fixed_site or state["site"]
+        if site.id == "panalera-gianluca":
+            # The Panalera knowledge base is small and static. Keyword loading avoids
+            # downloading a large local embedding model into Render's memory/disk.
+            documents = load_site_documents(site.documents_dir)
+        else:
+            documents = search_site_knowledge(site, embeddings, settings.vector_dir, _knowledge_question(state))
         return {"documents": documents}
 
     return retrieve
@@ -175,7 +190,13 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
                 system = "No encontré coincidencias en el catálogo actual o la API de la tienda no está disponible. Decilo claramente y pedí otro nombre o marca. No inventes productos, precios ni stock."
             sources = [{"title": "Catálogo de Panalera Gianluca", "url": None, "type": "live_catalog"}]
         else:
-            system = ANSWER_GENERAL
+            system = (
+                "Sos el asistente de la tienda online Panalera Gianluca. Respondé amablemente que solo podés "
+                "ayudar con productos, pañales, higiene, accesorios, uso de la tienda, carrito, pedidos y contacto. "
+                "Invitá al usuario a preguntar algo de esos temas. No respondas la consulta ajena al negocio."
+                if state.get("site") and state["site"].id == "panalera-gianluca"
+                else ANSWER_GENERAL
+            )
             sources = []
 
         conversation = [
