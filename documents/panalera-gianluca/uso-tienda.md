@@ -20,13 +20,13 @@ El chatbot consulta el catálogo vigente para productos, precios y stock. Si hay
 
 ## Carrito y pedido
 
-En **Mi carrito** se pueden revisar los artículos, cambiar cantidades, quitar artículos, vaciar el carrito y seguir comprando. La pantalla muestra subtotal, envío y total según los datos actuales de la tienda. El sitio indica envío gratis desde $500; para importes menores muestra que el costo de envío se coordina.
+En **Mi carrito** se pueden revisar los artículos, cambiar cantidades, quitar artículos, vaciar el carrito y seguir comprando. La pantalla muestra subtotal, envío y total. El costo del envío se coordina con la tienda según la ubicación del cliente. No afirmar que el envío es gratis ni dar un costo estimado.
 
 Desde el carrito se puede usar **Enviar pedido por WhatsApp** para compartir el detalle del pedido con la tienda. También existe un flujo **Finalizar compra** que solicita datos de envío y permite confirmar el pedido en el sitio. El asistente puede orientar sobre esos pasos, pero no puede confirmar que un pedido se haya enviado, aceptado o creado por sí mismo.
 
 ## Entrega y contacto
 
-La tienda informa que toma pedidos todos los días hasta las 18:00. Los retiros en el domicilio se realizan de 8:00 a 22:00. Los envíos se cobran según la distancia. No prometer horarios, costos ni cobertura específicos si no aparecen confirmados en el sitio o por la tienda.
+La tienda informa que toma pedidos todos los días hasta las 18:00. Los retiros en el domicilio se realizan de 8:00 a 22:00. El costo del envío se coordina según la ubicación del cliente. No afirmar que el envío es gratis ni prometer horarios, costos o cobertura específicos si no aparecen confirmados por la tienda.
 
 Dirección publicada: Elio Medrano 2210, Comodoro Rivadavia. Teléfono/WhatsApp publicado: +54 9 297 501 1424. La página **Contacto** permite enviar una consulta por WhatsApp.
 

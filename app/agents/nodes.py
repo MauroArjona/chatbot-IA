@@ -155,6 +155,13 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
         if route == "knowledge":
             context = "\n\n".join(document.page_content for document in documents)
             system = f"{ANSWER_KNOWLEDGE}\n\nDocumentación:\n{context}"
+            if state.get("site") and state["site"].id == "panalera-gianluca":
+                system += (
+                    "\n\nFormato para este chat: respondé en texto plano, sin Markdown ni asteriscos. "
+                    "Organizá la respuesta con una frase inicial breve y, si hay pasos, una lista numerada "
+                    "con un paso por renglón. Para datos relacionados, usá viñetas simples (•). "
+                    "Dejá una línea en blanco entre secciones y mantené la respuesta breve."
+                )
             sources = [{
                 "title": Path(document.metadata.get("source", "Documentación del sitio")).name,
                 "url": None,
