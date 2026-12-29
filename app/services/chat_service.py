@@ -33,6 +33,9 @@ class ChatService:
         return {
             "answer": result["answer"],
             "sources": result.get("sources", []),
+            "products": result.get("products", []),
+            "add_to_cart": result.get("add_to_cart", False),
+            "requested_quantity": result.get("requested_quantity", 1),
             "session_id": resolved_session_id,
             "site_id": site.id,
         }

@@ -2,6 +2,7 @@ from pathlib import Path
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+import httpx
 
 from app.services.model_provider import use_fallback
 
@@ -63,7 +64,13 @@ def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
             ],
             HumanMessage(content=state["question"]),
         ])
-        return {"route": decision.route}
+        result = {"route": decision.route}
+        if decision.route == "catalog":
+            result["catalog_query"] = (decision.catalog_query or "").strip()
+            result["catalog_section"] = decision.catalog_section or ""
+            result["add_to_cart"] = decision.add_to_cart
+            result["requested_quantity"] = max(1, min(20, decision.requested_quantity))
+        return result
 
     return classify
 
@@ -86,11 +93,42 @@ def make_web_search(settings: Settings):
     return search
 
 
+def make_catalog_search(settings: Settings):
+    def search(state: AgentState) -> AgentState:
+        base_url = settings.panalera_api_base_url.rstrip("/")
+        if not base_url:
+            return {"catalog_products": []}
+        query = (state.get("catalog_query") or "").strip()
+        section = state.get("catalog_section") or ""
+        if not query and not section:
+            return {"catalog_products": []}
+        params = {"page": 1, "perPage": 8}
+        if section:
+            params["section"] = section
+        if query:
+            params["search"] = query
+        try:
+            response = httpx.get(
+                f"{base_url}/v1/products",
+                params=params,
+                timeout=httpx.Timeout(8.0, connect=3.0),
+            )
+            response.raise_for_status()
+            payload = response.json()
+            products = payload.get("data", [])
+            return {"catalog_products": products[:8] if isinstance(products, list) else []}
+        except (httpx.HTTPError, ValueError) as exc:
+            return {"catalog_products": [], "catalog_error": type(exc).__name__}
+
+    return search
+
+
 def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
     def answer(state: AgentState) -> AgentState:
         route = state["route"]
         documents = state.get("documents", [])
         results = state.get("web_results", [])
+        catalog_products = state.get("catalog_products", [])
         if route == "knowledge" and not documents:
             return {
                 "answer": "No encontré esa información en la documentación disponible de este sitio. Te recomiendo consultar su canal de soporte.",
@@ -118,6 +156,23 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
                 "url": item.get("url"),
                 "type": "web",
             } for item in results if item.get("url")]
+        elif route == "catalog":
+            if catalog_products:
+                context = "\n".join(
+                    f"Producto: {item.get('name')}; precio: {item.get('price')}; stock total: {item.get('stock')}; "
+                    f"categoría: {item.get('category')}; subcategoría: {item.get('subcategory')}; "
+                    f"variantes: {item.get('talles', [])}"
+                    for item in catalog_products
+                )
+                system = (
+                    "Respondé como asistente de compras de Panalera Gianluca usando exclusivamente el catálogo actual adjunto. "
+                    "Informá nombre, precio y stock tal como aparecen. Si hay varias coincidencias, mostralas para que el cliente elija. "
+                    "No supongas una marca, talle, presentación ni disponibilidad. No afirmes que agregaste nada al carrito; este paso solo consulta el catálogo. "
+                    "Si una variante tiene stock cero, indicá que no está disponible.\n\nCatálogo actual:\n" + context
+                )
+            else:
+                system = "No encontré coincidencias en el catálogo actual o la API de la tienda no está disponible. Decilo claramente y pedí otro nombre o marca. No inventes productos, precios ni stock."
+            sources = [{"title": "Catálogo de Panalera Gianluca", "url": None, "type": "live_catalog"}]
         else:
             system = ANSWER_GENERAL
             sources = []
@@ -129,7 +184,13 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
         response = use_fallback(primary, fallbacks).invoke([
             SystemMessage(content=system), *conversation, HumanMessage(content=state["question"])
         ])
-        return {"answer": _response_text(response.content), "sources": sources}
+        return {
+            "answer": _response_text(response.content),
+            "sources": sources,
+            "products": catalog_products if route == "catalog" else [],
+            "add_to_cart": bool(state.get("add_to_cart")) if route == "catalog" else False,
+            "requested_quantity": int(state.get("requested_quantity", 1)) if route == "catalog" else 1,
+        }
 
     return answer
 

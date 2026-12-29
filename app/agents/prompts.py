@@ -4,11 +4,16 @@ from pydantic import BaseModel
 
 
 class RouteDecision(BaseModel):
-    route: Literal["knowledge", "web", "general"]
+    route: Literal["knowledge", "catalog", "web", "general"]
+    catalog_query: str | None = None
+    catalog_section: Literal["panales", "higiene", "accesorios"] | None = None
+    add_to_cart: bool = False
+    requested_quantity: int = 1
 
 
 CLASSIFIER_SYSTEM = """Clasificá la consulta en una ruta:
 - knowledge: pregunta sobre el uso o las funciones de este sitio.
+- catalog: busca, compara o pregunta por productos, marcas, presentaciones, precios o stock de la tienda. En catalog_section elegí panales, higiene o accesorios si la consulta nombra esa sección, si no dejalo vacío. En catalog_query extraé solo marca/nombre/término útil para búsqueda, quitá palabras de sección, talle y cantidad; si no hay otro término, dejalo vacío. add_to_cart es true solo si pide explícitamente agregar al carrito. requested_quantity es la cantidad explícita; si no menciona, usá 1.
 - web: necesita información actual, reciente o el usuario pide buscar en Internet.
 - general: explicación general que no requiere documentación del sitio ni actualidad.
 Devolvé únicamente la etiqueta indicada por el esquema."""

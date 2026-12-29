@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     deepseek_model: str = "deepseek-flash"
     local_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     tavily_api_key: str = ""
+    panalera_api_base_url: str = "https://panalera-gianluca-backend.vercel.app"
+    panalera_site_id: str = "panalera-gianluca"
     sites_config: Path = Path("sites.json")
     documents_dir: Path = Path("documents")
     vector_dir: Path = Path("var/chroma")

@@ -27,6 +27,7 @@ class ChatRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=10000)
     session_id: UUID | None = None
+    site_id: str | None = Field(default=None, min_length=1, max_length=80)
 
 
 class ChatResponse(BaseModel):
@@ -34,6 +35,9 @@ class ChatResponse(BaseModel):
     sources: list[dict]
     session_id: UUID
     site_id: str
+    products: list[dict] = Field(default_factory=list)
+    add_to_cart: bool = False
+    requested_quantity: int = 1
 
 
 def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIRouter, Limiter]:
@@ -65,6 +69,25 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
             raise HTTPException(status_code=503, detail="Authorized client is mapped to an unknown site")
         origin = request.headers.get("origin")
         if origin and origin not in site.allowed_origins:
+            raise HTTPException(status_code=403, detail="Origin is not allowed for this site")
+        try:
+            result = request.app.state.chat_service.ask(site, body.message.strip(), body.session_id)
+            return ChatResponse(**result)
+        except RuntimeError as exc:
+            status = 503 if "GEMINI_API_KEY" in str(exc) else 502
+            detail = "Chat service is not configured" if status == 503 else "The assistant could not answer right now"
+            raise HTTPException(status_code=status, detail=detail) from exc
+
+    @router.post("/api/v1/public/chat", response_model=ChatResponse)
+    @limiter.limit(f"{settings.rate_limit_per_minute}/minute")
+    async def public_chat(body: ChatRequest, request: Request):
+        if len(body.message) > settings.max_message_chars:
+            raise HTTPException(status_code=413, detail="Message is too long")
+        if not body.site_id or body.site_id not in sites:
+            raise HTTPException(status_code=400, detail="Unknown site")
+        site = sites[body.site_id]
+        origin = request.headers.get("origin")
+        if origin not in site.allowed_origins:
             raise HTTPException(status_code=403, detail="Origin is not allowed for this site")
         try:
             result = request.app.state.chat_service.ask(site, body.message.strip(), body.session_id)

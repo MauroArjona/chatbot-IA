@@ -9,7 +9,12 @@ class AgentState(TypedDict, total=False):
     question: str
     history: list[dict[str, str]]
     site: Site
-    route: Literal["knowledge", "web", "general"]
+    route: Literal["knowledge", "catalog", "web", "general"]
+    catalog_query: str
+    catalog_section: str
+    add_to_cart: bool
+    requested_quantity: int
+    catalog_products: list[dict]
     documents: list[Document]
     web_results: list[dict]
     answer: str

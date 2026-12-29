@@ -11,6 +11,15 @@
       "name": "Sitio Python (completar)",
       "allowed_origins": ["http://localhost:8001"],
       "documents_dir": "python-site"
+    },
+    {
+      "id": "panalera-gianluca",
+      "name": "Panalera Gianluca",
+      "allowed_origins": [
+        "http://localhost:5173",
+        "https://panalera-gianluca-eight.vercel.app"
+      ],
+      "documents_dir": "panalera-gianluca"
     }
   ]
 }

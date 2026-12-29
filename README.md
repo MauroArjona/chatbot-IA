@@ -28,6 +28,8 @@ uvicorn app.main:app --reload
 
 La API queda en `http://127.0.0.1:8000`; `/docs` muestra el contrato y `/health` el estado. Configura `GEMINI_API_KEY`, `GEMINI_FALLBACK_API_KEY` (opcional), `DEEPSEEK_API_KEY` y `TAVILY_API_KEY` en `.env`. El orden es Gemini principal, Gemini Flash-Lite y DeepSeek si configuraste su clave. La clave opcional `GEMINI_FALLBACK_API_KEY` debe pertenecer a otro proyecto de Google si se usa como respaldo ante cuota agotada; de lo contrario, se reutiliza `GEMINI_API_KEY`. Las cuotas de Gemini se comparten entre claves del mismo proyecto. Tavily proporciona búsqueda web y el RAG usa embeddings multilingües locales.
 
+Para Panalera Gianluca, configura `PANALERA_API_BASE_URL` con la URL base del backend de la tienda. El agente consulta `GET /v1/products` desde el servidor, por lo que la URL no lleva credenciales de Supabase al navegador. El endpoint público `POST /api/v1/public/chat` responde además con `products`, `add_to_cart` y `requested_quantity` para que el widget muestre coincidencias y confirme la acción.
+
 Al agregar, editar o eliminar archivos `.md` o `.txt` de un sitio, la siguiente consulta que busque en la documentación sincroniza el índice automáticamente. En producción, despliega también los documentos junto con el código. Para una reconstrucción completa (por ejemplo, tras cambiar la métrica o el modelo de embeddings), detén el servicio, elimina únicamente `var/chroma/` y vuelve a iniciarlo; el índice se crea de nuevo con la próxima consulta documental.
 
 ## Probar el grafo en LangGraph Studio
