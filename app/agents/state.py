@@ -12,9 +12,11 @@ class AgentState(TypedDict, total=False):
     route: Literal["knowledge", "catalog", "web", "general"]
     catalog_query: str
     catalog_section: str
+    catalog_overview: bool
     add_to_cart: bool
     requested_quantity: int
     catalog_products: list[dict]
+    catalog_categories: list[str]
     products: list[dict]
     documents: list[Document]
     web_results: list[dict]

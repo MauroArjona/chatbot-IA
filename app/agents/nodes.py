@@ -58,6 +58,20 @@ def _panalera_catalog_override(question: str) -> tuple[str, str] | None:
     return None
 
 
+def _panalera_catalog_overview(question: str) -> bool:
+    normalized = unicodedata.normalize("NFD", question.casefold())
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
+    normalized = re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+    patterns = (
+        r"\bque (?:productos? )?(?:venden|vendemos|tenemos|tienen|ofrecen|ofrecemos|hay)\b",
+        r"\bque vendemos\b",
+        r"\bque puedo comprar\b",
+        r"\bque productos (?:hay|ofrecen|ofrecemos)\b",
+        r"\b(?:mostrame|muestrame|decime) (?:lo )?que (?:venden|vendemos|tienen|tenemos|ofrecen|ofrecemos)\b",
+    )
+    return any(re.search(pattern, normalized) for pattern in patterns)
+
+
 def _catalog_search_terms(query: str, section: str) -> list[str]:
     if section == "accesorios" and query.casefold() == "cortaúñas":
         return ["cortaúñas", "corta uñas", "cortaunas"]
@@ -74,6 +88,15 @@ def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
 
     def classify(state: AgentState) -> AgentState:
         site = state.get("site")
+        if site and site.id == "panalera-gianluca" and _panalera_catalog_overview(state["question"]):
+            return {
+                "route": "catalog",
+                "catalog_query": "",
+                "catalog_section": "",
+                "catalog_overview": True,
+                "add_to_cart": False,
+                "requested_quantity": 1,
+            }
         classifier_system = CLASSIFIER_SYSTEM
         if site and site.id == "panalera-gianluca":
             classifier_system += (
@@ -138,11 +161,29 @@ def make_catalog_search(settings: Settings):
     def search(state: AgentState) -> AgentState:
         base_url = settings.panalera_api_base_url.rstrip("/")
         if not base_url:
-            return {"catalog_products": []}
+            return {"catalog_products": [], "catalog_categories": []}
+        if state.get("catalog_overview"):
+            try:
+                response = httpx.get(
+                    f"{base_url}/v1/catalog/categorias",
+                    timeout=httpx.Timeout(8.0, connect=3.0),
+                )
+                response.raise_for_status()
+                payload = response.json()
+                categories = payload.get("data", [])
+                names = []
+                for category in (categories if isinstance(categories, list) else []):
+                    if not isinstance(category, dict):
+                        continue
+                    names.append(str(category.get("nombre", "")).strip())
+                unique_names = list(dict.fromkeys(name for name in names if name))
+                return {"catalog_products": [], "catalog_categories": unique_names}
+            except (httpx.HTTPError, ValueError) as exc:
+                return {"catalog_products": [], "catalog_categories": [], "catalog_error": type(exc).__name__}
         query = (state.get("catalog_query") or "").strip()
         section = state.get("catalog_section") or ""
         if not query and not section:
-            return {"catalog_products": []}
+            return {"catalog_products": [], "catalog_categories": []}
         search_terms = _catalog_search_terms(query, section)
         for term in search_terms:
             params = {"page": 1, "perPage": 8}
@@ -174,6 +215,26 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
         documents = state.get("documents", [])
         results = state.get("web_results", [])
         catalog_products = state.get("catalog_products", [])
+        catalog_categories = state.get("catalog_categories", [])
+        if route == "catalog" and state.get("catalog_overview"):
+            if catalog_categories:
+                answer_text = "En la tienda encontrás: " + ", ".join(catalog_categories[:-1])
+                if len(catalog_categories) > 1:
+                    answer_text += " y " + catalog_categories[-1]
+                else:
+                    answer_text = "En la tienda encontrás: " + catalog_categories[0]
+                answer_text += ". Si querés, decime cuál te interesa y te muestro las opciones disponibles."
+            elif state.get("catalog_error"):
+                answer_text = "Perdón, no pude cargar las categorías de la tienda ahora. ¿Querés que lo intente de nuevo?"
+            else:
+                answer_text = "Perdón, no pude cargar las categorías de la tienda ahora. ¿Querés que lo intente de nuevo?"
+            return {
+                "answer": answer_text,
+                "sources": [{"title": "Catálogo de Panalera Gianluca", "url": None, "type": "live_catalog"}],
+                "products": [],
+                "add_to_cart": False,
+                "requested_quantity": 1,
+            }
         if route == "catalog" and not catalog_products:
             query = (state.get("catalog_query") or "ese producto").strip()
             if state.get("catalog_error"):
