@@ -58,6 +58,12 @@ def _panalera_catalog_override(question: str) -> tuple[str, str] | None:
     return None
 
 
+def _catalog_search_terms(query: str, section: str) -> list[str]:
+    if section == "accesorios" and query.casefold() == "cortaúñas":
+        return ["cortaúñas", "corta uñas", "cortaunas"]
+    return [query]
+
+
 def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
     classifier = primary.with_structured_output(RouteDecision, method="function_calling")
     if fallbacks:
@@ -137,23 +143,27 @@ def make_catalog_search(settings: Settings):
         section = state.get("catalog_section") or ""
         if not query and not section:
             return {"catalog_products": []}
-        params = {"page": 1, "perPage": 8}
-        if section:
-            params["section"] = section
-        if query:
-            params["search"] = query
-        try:
-            response = httpx.get(
-                f"{base_url}/v1/products",
-                params=params,
-                timeout=httpx.Timeout(8.0, connect=3.0),
-            )
-            response.raise_for_status()
-            payload = response.json()
-            products = payload.get("data", [])
-            return {"catalog_products": products[:8] if isinstance(products, list) else []}
-        except (httpx.HTTPError, ValueError) as exc:
-            return {"catalog_products": [], "catalog_error": type(exc).__name__}
+        search_terms = _catalog_search_terms(query, section)
+        for term in search_terms:
+            params = {"page": 1, "perPage": 8}
+            if section:
+                params["section"] = section
+            if term:
+                params["search"] = term
+            try:
+                response = httpx.get(
+                    f"{base_url}/v1/products",
+                    params=params,
+                    timeout=httpx.Timeout(8.0, connect=3.0),
+                )
+                response.raise_for_status()
+                payload = response.json()
+                products = payload.get("data", [])
+                if isinstance(products, list) and products:
+                    return {"catalog_products": products[:8]}
+            except (httpx.HTTPError, ValueError) as exc:
+                return {"catalog_products": [], "catalog_error": type(exc).__name__}
+        return {"catalog_products": []}
 
     return search
 
@@ -164,6 +174,19 @@ def make_answer_node(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
         documents = state.get("documents", [])
         results = state.get("web_results", [])
         catalog_products = state.get("catalog_products", [])
+        if route == "catalog" and not catalog_products:
+            query = (state.get("catalog_query") or "ese producto").strip()
+            if state.get("catalog_error"):
+                answer_text = "Perdón, no pude completar la búsqueda ahora. ¿Querés que lo intente de nuevo?"
+            else:
+                answer_text = f"Perdón, no encontré “{query}” en la tienda. ¿Querés que busque otro producto?"
+            return {
+                "answer": answer_text,
+                "sources": [{"title": "Catálogo de Panalera Gianluca", "url": None, "type": "live_catalog"}],
+                "products": [],
+                "add_to_cart": False,
+                "requested_quantity": 1,
+            }
         if route == "knowledge" and not documents:
             return {
                 "answer": "No encontré esa información en la documentación disponible de este sitio. Te recomiendo consultar su canal de soporte.",
