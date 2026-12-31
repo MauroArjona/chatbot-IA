@@ -58,6 +58,25 @@ def _panalera_catalog_override(question: str) -> tuple[str, str] | None:
     return None
 
 
+def _panalera_diaper_override(question: str) -> tuple[str, str, str] | None:
+    normalized = unicodedata.normalize("NFD", question.casefold())
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
+    normalized = re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+    has_diaper = bool(re.search(r"\bpanales?\b", normalized))
+    size_match = re.search(r"\b(xxxg|xxg|xg|xxxl|xxl|xl|rn|p|m|g|j)\b", normalized)
+    size_only_text = re.sub(r"\b(xxxg|xxg|xg|xxxl|xxl|xl|rn|p|m|g|j)\b", " ", normalized)
+    size_only_text = re.sub(r"\b(?:talle|talla|el|de|por|favor|busco|buscame|buscame|tenes|tienen|hay)\b", " ", size_only_text)
+    size_only = bool(size_match) and not size_only_text.strip()
+    if not has_diaper and not size_only:
+        return None
+
+    size = size_match.group(1).upper() if size_match else ""
+    query = re.sub(r"\bpanales?\b|\b(xxxg|xxg|xg|xxxl|xxl|xl|rn|p|m|g|j)\b", " ", normalized)
+    query = re.sub(r"\b(?:tienen|tenemos|venden|vendemos|ofrecen|ofrecemos|busco|buscar|quiero|necesito|hay|de|para|talle|talla|el|los|un|unos|unas)\b", " ", query)
+    query = " ".join(query.split())
+    return query, "panales", size
+
+
 def _panalera_catalog_overview(question: str) -> bool:
     normalized = unicodedata.normalize("NFD", question.casefold())
     normalized = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
@@ -97,6 +116,18 @@ def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
                 "add_to_cart": False,
                 "requested_quantity": 1,
             }
+        if site and site.id == "panalera-gianluca":
+            diaper_override = _panalera_diaper_override(state["question"])
+            if diaper_override:
+                return {
+                    "route": "catalog",
+                    "catalog_query": diaper_override[0],
+                    "catalog_section": diaper_override[1],
+                    "catalog_size": diaper_override[2],
+                    "catalog_overview": False,
+                    "add_to_cart": False,
+                    "requested_quantity": 1,
+                }
         classifier_system = CLASSIFIER_SYSTEM
         if site and site.id == "panalera-gianluca":
             classifier_system += (
@@ -182,11 +213,44 @@ def make_catalog_search(settings: Settings):
                 return {"catalog_products": [], "catalog_categories": [], "catalog_error": type(exc).__name__}
         query = (state.get("catalog_query") or "").strip()
         section = state.get("catalog_section") or ""
+        size = (state.get("catalog_size") or "").strip().casefold()
         if not query and not section:
             return {"catalog_products": [], "catalog_categories": []}
+        if size:
+            params = {"page": 1, "perPage": 1000, "section": section}
+            if query:
+                params["search"] = query
+            try:
+                response = httpx.get(
+                    f"{base_url}/v1/products",
+                    params=params,
+                    timeout=httpx.Timeout(8.0, connect=3.0),
+                )
+                response.raise_for_status()
+                payload = response.json()
+                products = payload.get("data", [])
+                matches = []
+                for product in (products if isinstance(products, list) else []):
+                    variants = product.get("talles", []) if isinstance(product, dict) else []
+                    matching_variants = [
+                        variant for variant in variants
+                        if isinstance(variant, dict) and str(variant.get("talle", "")).strip().casefold() == size
+                    ] if isinstance(variants, list) else []
+                    if matching_variants:
+                        matches.append({
+                            **product,
+                            "talles": matching_variants,
+                            "talle": ", ".join(dict.fromkeys(str(variant.get("talle", "")).strip() for variant in matching_variants)),
+                            "stock": sum(int(variant.get("stock", 0) or 0) for variant in matching_variants),
+                            "price": min(float(variant.get("price", product.get("price", 0)) or 0) for variant in matching_variants),
+                        })
+                return {"catalog_products": matches[:8]}
+            except (httpx.HTTPError, ValueError, TypeError) as exc:
+                return {"catalog_products": [], "catalog_error": type(exc).__name__}
+
         search_terms = _catalog_search_terms(query, section)
         for term in search_terms:
-            params = {"page": 1, "perPage": 8}
+            params = {"page": 1, "perPage": 8 if query else 1000}
             if section:
                 params["section"] = section
             if term:

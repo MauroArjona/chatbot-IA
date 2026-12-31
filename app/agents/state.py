@@ -13,6 +13,7 @@ class AgentState(TypedDict, total=False):
     catalog_query: str
     catalog_section: str
     catalog_overview: bool
+    catalog_size: str
     add_to_cart: bool
     requested_quantity: int
     catalog_products: list[dict]
