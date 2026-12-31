@@ -1,4 +1,6 @@
 from pathlib import Path
+import re
+import unicodedata
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -48,6 +50,14 @@ def _response_text(content: str | list) -> str:
     return "No pude generar una respuesta en texto en este momento. Probá de nuevo."
 
 
+def _panalera_catalog_override(question: str) -> tuple[str, str] | None:
+    normalized = unicodedata.normalize("NFD", question.casefold())
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
+    if re.search(r"\bcorta\s*unas?\b", normalized):
+        return "cortaúñas", "accesorios"
+    return None
+
+
 def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
     classifier = primary.with_structured_output(RouteDecision, method="function_calling")
     if fallbacks:
@@ -81,6 +91,16 @@ def make_classifier(primary: BaseChatModel, fallbacks: list[BaseChatModel]):
             result["catalog_section"] = decision.catalog_section or ""
             result["add_to_cart"] = decision.add_to_cart
             result["requested_quantity"] = max(1, min(20, decision.requested_quantity))
+        if site and site.id == "panalera-gianluca":
+            override = _panalera_catalog_override(state["question"])
+            if override:
+                result.update({
+                    "route": "catalog",
+                    "catalog_query": override[0],
+                    "catalog_section": override[1],
+                    "add_to_cart": decision.add_to_cart,
+                    "requested_quantity": max(1, min(20, decision.requested_quantity)),
+                })
         return result
 
     return classify
