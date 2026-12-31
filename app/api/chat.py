@@ -49,6 +49,8 @@ def create_chat_router(settings: Settings, sites: dict[str, Site]) -> tuple[APIR
     async def chat(body: ChatRequest, request: Request):
         if len(body.message) > settings.max_message_chars:
             raise HTTPException(status_code=413, detail="Message is too long")
+        if body.site_id is not None:
+            raise HTTPException(status_code=422, detail="The site is selected by the client API key")
 
         if not settings.client_api_keys:
             raise HTTPException(status_code=503, detail="No chatbot clients are configured")
